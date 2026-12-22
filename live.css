@@ -41,3 +41,19 @@ nav{padding:11px 0}.panel#relation{padding:9px 12px}.flow{padding:6px 0 0}
 #hmFilters select{padding:5px 8px;max-width:44%;font-size:12px}
 #providers{flex-wrap:wrap}
 @media(max-width:900px){#providers{flex-wrap:nowrap}}
+
+#providers{flex-wrap:nowrap;overflow-x:auto}
+#providers button{display:flex;flex:1 0 auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;padding:7px 8px;font-variant-numeric:tabular-nums}
+.provider-name{display:flex;align-items:center;gap:5px;margin-bottom:2px;font-weight:600}
+.provider-name small{margin-left:auto;font-size:11px}
+.provider-count{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:5px;text-align:left;color:#afc1da;font-size:11px;line-height:15px}
+.provider-count strong{color:#e0edff;text-align:right}
+#providers .provider-count b{color:#8da2bb;min-width:24px;text-align:center;border-radius:4px;font-weight:500}
+#providers .provider-count .active-run{color:#48f4c8;background:#0a483e;font-weight:700}
+@media(max-width:1400px){
+ #providers{gap:4px}
+ #providers button{padding-inline:5px}
+ .provider-name,.provider-count{gap:3px}
+ .provider-name{font-size:11px}
+ #providers .provider-count b{min-width:20px}
+}

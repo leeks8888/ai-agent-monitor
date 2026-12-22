@@ -148,9 +148,15 @@ function switchSource(value){
  source=value;filter='';hour=-1;minute=-1;pageSize=60;fold.clear();$('board').scrollTop=0;render()
 }
 function drawSources(){
- $('providers').innerHTML=['',...providers].map((s,i)=>{
- let set=data.filter(n=>!s||n.source===s),run=set.filter(n=>n.state==='running').length
- return '<button class="'+(source===s?'on':'')+'" onclick="switchSource(this.value)" value="'+s+'">'+(s?'<i class=dot style="color:'+hue(s)+'"></i>':'')+(s||'전체')+' <small>'+set.length+'</small>'+(run?'<b>▶ '+run+'</b>':'')+'</button>'
+ $('providers').innerHTML=['',...providers].map(s=>{
+ const set=data.filter(n=>!s||n.source===s)
+ function counts(kind,label){
+   const sessions=set.filter(n=>n.kind===kind)
+   const running=sessions.filter(n=>n.state==='running').length
+   return '<span class="provider-count" title="'+label+' '+sessions.length+'개 중 '+running+'개 실행 중">'+label+'<strong>'+sessions.length+'</strong><b class="'+(running?'active-run':'')+'" aria-label="실행 중 '+running+'">▶ '+running+'</b></span>'
+ }
+ const review=set.some(n=>n.kind==='검토')?counts('검토','자동 검토'):''
+ return '<button class="'+(source===s?'on':'')+'" aria-pressed="'+(source===s)+'" onclick="switchSource(this.value)" value="'+s+'"><span class="provider-name">'+(s?'<i class=dot style="color:'+hue(s)+'"></i>':'')+(s||'전체')+' <small>'+set.length+'</small></span>'+counts('메인','메인')+counts('작업','Subagent')+review+'</button>'
  }).join('')
 }
 function jumpDay(d){history.replaceState(null,'','#activity');view=4;pickDay(d);$('board').scrollTop=0}
