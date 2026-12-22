@@ -54,6 +54,9 @@ def event(n,x,cow):
         add('턴 종료',x.get('uuid'),'done')
     elif typ in ('assistant','user'):
         content=m.get('content')
+        if typ=='user' and not cow:
+            if x.get('queueTranscriptOnly'):return
+            if isinstance(content,str) and content.startswith(('<local-command-','<command-name>')):return
         blocks=[v for v in content if isinstance(v,dict)] if isinstance(content,list) else []
         if typ=='assistant':
             mid=m.get('id') or x.get('requestId') or x.get('uuid')
@@ -73,13 +76,19 @@ def event(n,x,cow):
                 add('응답 작성','msg:'+str(mid),None if 'end:'+str(mid) in n['seen'] else 'running')
             for v in blocks:
                 if v.get('type')=='tool_use':
+                    if not cow and x.get('isSidechain') and v.get('name')=='SubagentHandback' and v.get('id'):
+                        n['seen'].add('handback:'+v['id'])
                     add('도구 호출 · '+str(v.get('name',''))[:80],v.get('id'),'running')
             if not cow and m.get('stop_reason') in ('end_turn','stop_sequence'):
                 add('턴 종료','end:'+str(mid),'done')
         elif any(v.get('type')=='tool_result' for v in blocks):
             for v in blocks:
                 if v.get('type')=='tool_result':
-                    add('도구 오류' if v.get('is_error') else '도구 응답 수신','out:'+str(v.get('tool_use_id')),'running')
+                    tool_id=str(v.get('tool_use_id'))
+                    if 'handback:'+tool_id in n['seen'] and not v.get('is_error'):
+                        add('Subagent 결과 반환','out:'+tool_id,'done')
+                    else:
+                        add('도구 오류' if v.get('is_error') else '도구 응답 수신','out:'+tool_id,'running')
         elif not x.get('isMeta'):add('사용자 요청',x.get('uuid'),'running')
 
 def read(f,cow,sid):
