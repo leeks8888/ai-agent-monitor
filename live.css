@@ -67,3 +67,12 @@ nav{padding:11px 0}.panel#relation{padding:9px 12px}.flow{padding:6px 0 0}
 .envTable th:first-child{text-align:left}
 .envTable thead{color:#9eb3cb}
 .envTable td:nth-child(3){color:#48f4c8}
+
+button.customAgent{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.customAgent .row,.roleHistory{flex-wrap:wrap}
+.customAgent strong{font-size:15px}
+.customAgent .roleDescription{display:block;margin:9px 0;color:#abc0db;line-height:1.6}
+button.customAgent:hover,button.customAgent:focus-visible{border-color:#5398db}
+button.customAgent[aria-pressed=true]{background:#132e4b;border-color:#54afff;box-shadow:inset 3px 0 #54afff}
+.roleHistory{margin:22px 0 10px;color:#cbe5ff}
+.roleHistory button{font-size:12px;color:#8dccff;padding:5px 10px}

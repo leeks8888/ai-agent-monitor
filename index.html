@@ -239,7 +239,12 @@ function insight(){
 }
 
 </script><script src="/live.js"></script><script>
+let customRole=''
+function matchesCustomRole(n,role){
+ return n.source==='Codex'&&n.kind==='작업'&&n.role===role
+}
 function render(){
+ if(view!==2||(source&&source!=='Codex')||!definitions.some(a=>a.name===customRole))customRole=''
 drawSources();drawEnvFilters()
 document.body.classList.toggle('activity',view>=4)
 let scoped=data.filter(matchProvider).sort(orderLive);
@@ -253,7 +258,7 @@ let roots=scoped.filter(n=>!map[n.parent]),query=$('q').value.trim().toLowerCase
 let match=n=>[n.id,n.title,n.source,n.project,n.role,n.branch,n.model,label(n),states[n.state][0],...n.files].join(' ').toLowerCase().includes(query)
 let found=scoped.filter(n=>match(n)&&(!hide||n.kind!=='검토')),ids=new Set(found.map(n=>root(n).id))
 let active=roots.filter(n=>ids.has(n.id)&&(filter?n.id===filter:query||n===roots.find(a=>a.source===n.source)||trail.has(n.id)||kids[n.id]?.some(k=>!hide||k.kind!=='검토')))
-shown=view?scoped.filter(n=>match(n)&&(!filter||root(n).id===filter)&&(view===2?n.kind==='작업':view===3?n.kind==='검토':true)):scoped.filter(n=>active.includes(root(n))&&(!hide||n.kind!=='검토'))
+shown=view?scoped.filter(n=>match(n)&&(!filter||root(n).id===filter)&&(view===2?n.kind==='작업'&&(!customRole||matchesCustomRole(n,customRole)):view===3?n.kind==='검토':true)):scoped.filter(n=>active.includes(root(n))&&(!hide||n.kind!=='검토'))
 if(!shown.some(n=>n.id===selected))selected=shown[0]?.id||''
 let options='<option value="">'+(view?'전체 범위':'최근 · 하위 세션')+'</option>'+roots.map(n=>'<option value="'+esc(n.id)+'">'+name(n)+' · '+short(n)+'</option>').join('')
 if($('scope').innerHTML!==options){$('scope').innerHTML=options;$('scope').value=filter}
@@ -268,13 +273,14 @@ else if(view===5)html=insight()
 else if(view===4)html=activityView()
 else if(view)html='<div class=list>'+shown.map(n=>'<button data-id="'+esc(n.id)+'" class="'+(selected===n.id?'sel':'')+'">'+avatar(n)+'<div class=grow><strong class=cut>'+name(n)+'</strong><small class=cut>'+esc(label(n))+' · '+esc(n.project)+' · '+short(n)+'</small></div>'+badge(n)+'<time>'+fmt(n.last)+'</time></button>').join('')+'</div>'
 else html='<div class=stage id=stage><div class=tree>'+(filter?card(active[0],false):'<div class="card root"><div class=row><div class="icon avatar">'+icon('monitor')+'</div><div class=grow><h3>이 Mac의 AI 세션</h3><small>로컬 워크스페이스 · '+active.length+'개 세션 트리</small></div>'+icon('network')+'</div><div class="row meta"><strong>● 실행 중 '+count('running')+'</strong>　Subagent '+shown.filter(n=>n.kind==='작업').length+'　자동 검토 '+shown.filter(n=>n.kind==='검토').length+'</div></div><div class=children>'+active.map((n,i)=>'<div class=limb style="--c:'+color(n)+'">'+card(n,false)+'</div>').join('')+'</div>')+'</div></div>'
-if(view===2&&!runningOnly&&(!source||source==='Codex')){
+if(view===2&&(!runningOnly||customRole)&&(!source||source==='Codex')){
  let profiles=definitions.filter(a=>[a.name,a.description,a.file].join(' ').toLowerCase().includes(query))
  let items=profiles.map(a=>{
-  let runs=scoped.filter(n=>n.source==='Codex'&&n.role===a.name&&n.kind==='작업')
-  return '<div class="panel stat"><div class=row>'+icon('bot')+'<h3 class=grow>'+esc(a.name)+'</h3><small>'+esc(a.file)+'</small><span style="color:'+(a.valid?'#35e4b5':'#ffa568')+'">'+(a.valid?'설정 확인':'설정 오류')+'</span></div><p style="line-height:1.6">'+esc(a.description)+'</p><small>역할 일치 기록 '+runs.length+'건 · 실행 중 '+runs.filter(n=>n.state==='running').length+'건</small></div>'
+  let runs=scoped.filter(n=>matchesCustomRole(n,a.name)&&(!filter||root(n).id===filter))
+  return '<button type="button" class="panel stat customAgent" data-role-filter="'+esc(a.name)+'" aria-pressed="'+(customRole===a.name)+'"><span class=row>'+icon('bot')+'<strong class=grow>'+esc(a.name)+'</strong><small>'+esc(a.file)+'</small><span style="color:'+(a.valid?'#35e4b5':'#ffa568')+'">'+(a.valid?'설정 확인':'설정 오류')+'</span></span><span class=roleDescription>'+esc(a.description)+'</span><small>역할 일치 기록 '+runs.length+'건 · 실행 중 '+runs.filter(n=>n.state==='running').length+'건</small></button>'
  }).join('')
- html='<h3 style="margin:18px 0 10px">Codex 사용자 정의 Subagent · '+profiles.length+'</h3>'+items+'<h3 style="margin-top:22px">실행 이력 · '+shown.length+'건</h3>'+html
+ const reset=customRole?'<button data-role-filter="">전체 이력</button>':''
+ html='<h3 style="margin:18px 0 10px">Codex 사용자 정의 Subagent · '+profiles.length+'</h3>'+items+'<div class="row roleHistory"><h3 class=grow>실행 이력 · '+(customRole?esc(customRole)+' · ':'')+shown.length+'건</h3>'+reset+'</div>'+html
 }
 $('board').innerHTML=html
 $('foot').innerHTML='<label class=row><input type=checkbox class=toggle '+(!hide?'checked':'')+' onchange="hide=!this.checked;render()" '+(view?'disabled':'')+'>검토 표시</label><div class=grow></div>전체 '+shown.length+'<span style="color:#25dda9">실행 '+count('running')+'</span><span style="color:#53baff">완료 '+count('done')+'</span>미확인 '+(count('unknown')+count('stale'))+(errors?' · 읽기 오류 '+errors:'')
@@ -304,6 +310,16 @@ window.onresize=fit
 $('scope').onchange=e=>{filter=e.target.value;scale=0;fold.clear();render()}
 $('q').oninput=()=>{fold.clear();render()}
 document.onclick=e=>{
+const profileButton=e.target.closest('[data-role-filter]')
+if(profileButton){
+ const role=profileButton.dataset.roleFilter
+ customRole=role===customRole?'':role
+ if(customRole)$('q').value=''
+ render()
+ const historyTitle=$('board').querySelector('.roleHistory')
+ historyTitle.scrollIntoView({block:'nearest'})
+ return
+}
 let quick=e.target.closest('[data-open]')
 if(quick){openLive(quick.dataset.open);return}
 
