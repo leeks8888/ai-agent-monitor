@@ -79,3 +79,30 @@ Subagent 화면은 Codex의 `$CODEX_HOME/agents/*.toml`과 Claude의 `$CLAUDE_CO
 - Hermes는 `$HERMES_HOME`(기본 `~/.hermes`)과 `profiles/*`에서 profile.yaml, config.yaml 또는 state.db가 있는 프로필을 찾습니다. 프로필 카드는 해당 프로필의 **메인과 Subagent**를 함께 보여 줍니다. 선택을 해제하면 일반 Subagent 목록으로 돌아갑니다.
 - Antigravity는 `~/.gemini/config/agents`, `~/.gemini/config/plugins/*/agents`, 로컬 프로젝트 설정에 등록된 폴더의 `.agents/agents`에서 `이름.md`와 `이름/agent.md`를 읽습니다. 플러그인 패키지 중 실제 에이전트 정의가 있는 항목만 표시합니다. 등록 표시는 정의 파일을 찾았다는 의미이며 실행 권한이나 활성화 여부를 보증하지 않습니다.
 - Antigravity 실행 기록은 로컬 세션의 agent_name과 워크스페이스로 연결합니다. 프로젝트 정의를 우선하며 같은 우선순위에서 출처가 불명확하면 특정 카드에 연결하지 않습니다. 세션에서만 만든 일시적 역할은 일반 실행 이력에만 표시됩니다.
+
+## macOS 독립 실행 앱
+
+macOS 14 이상에서 [DMG](releases/macos/AI-Agent-Monitor.dmg)를 열고 AI Agent Monitor를 응용 프로그램 폴더로 드래그합니다. [ZIP](releases/macos/AI-Agent-Monitor-macOS.zip)을 풀어도 같은 앱을 사용할 수 있습니다. Apple Silicon과 Intel을 지원하며 Python이 내장되어 있습니다. 로컬 서명만 적용한 빌드로 Apple 공증을 받지 않아 다른 Mac에서 실행이 차단될 수 있습니다.
+
+앱은 현재 Mac의 사용자 세션을 읽습니다. 창을 닫으면 내장 서버도 종료됩니다. 배포 파일은 저장소 루트에서 다음 명령으로 검증합니다.
+
+```bash
+(cd releases/macos && shasum -a 256 -c SHA256SUMS)
+```
+
+### 개발자용 빌드
+
+Xcode Command Line Tools와 python.org의 Universal 2 Python 3.14를 설치한 Mac에서 저장소 루트를 기준으로 실행합니다.
+
+```bash
+build="$(mktemp -d)"
+/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 -m venv "$build/env"
+source "$build/env/bin/activate"
+python -m pip install pyinstaller==6.20.0
+bash macos/freeze.sh "$build"
+mkdir "$build/stage"
+bash macos/assemble.sh "$build" "$build/stage"
+bash macos/package.sh "$build/stage" "$build/release"
+"$build/release/AI Agent Monitor.app/Contents/MacOS/Monitor" --smoke-test
+open "$build/release"
+```

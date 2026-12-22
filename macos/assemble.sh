@@ -1,0 +1,28 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+build="${1:?absolute build folder required}"
+app="${2:-$build}/AI Agent Monitor.app"
+if [[ -e "$app" ]]; then echo "Start with an empty staging folder"; exit 1; fi
+contents="$app/Contents"
+mkdir -p "$build/Monitor.iconset"
+swift macos/icon.swift "$build/Monitor.iconset"
+ditto --norsrc --noextattr "$build/dist/MonitorServer.app" "$app"
+iconutil -c icns "$build/Monitor.iconset" -o "$contents/Resources/icon-windowed.icns"
+clang -fobjc-arc -arch arm64 -arch x86_64 -mmacosx-version-min=14.0 -Os -framework Cocoa -framework WebKit macos/main.m -o "$contents/MacOS/Monitor"
+plist="$contents/Info.plist"
+for key in CFBundleName CFBundleDisplayName; do plutil -replace "$key" -string 'AI Agent Monitor' "$plist"; done
+plutil -replace CFBundleExecutable -string Monitor "$plist"
+plutil -replace CFBundleShortVersionString -string 1.0.0 "$plist"
+plutil -replace CFBundleVersion -string 1 "$plist"
+plutil -replace LSMinimumSystemVersion -string 14.0 "$plist"
+plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$plist"
+cp "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')/LICENSE.txt" "$contents/Resources/Python-LICENSE.txt"
+cp "$build"/env/lib/python*/site-packages/pyinstaller-*.dist-info/licenses/COPYING.txt "$contents/Resources/PyInstaller-LICENSE.txt"
+plutil -replace NSDocumentsFolderUsageDescription -string 'Antigravity 프로젝트에 등록한 에이전트의 이름과 설명을 읽습니다.' "$plist"
+xattr -cr "$app"
+codesign --force --sign - --timestamp=none "$contents/Frameworks/Python.framework"
+codesign --force --sign - --timestamp=none "$contents/MacOS/MonitorServer"
+xattr -cr "$app"
+codesign --force --sign - --timestamp=none "$app"
+codesign --verify --deep --strict "$app"

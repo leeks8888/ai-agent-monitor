@@ -100,6 +100,10 @@ def read(path):
     cache[path]=(pos,n,stat.st_ino)
     return n
 
+def antigravity_definitions():
+    return registry.antigravity_agents(antigravity_logs.ROOT/'config')
+
+
 def registered_agents(nodes=None):
     agents=[]
     for file in sorted((HOME/'agents').glob('*.toml')):
@@ -114,7 +118,7 @@ def registered_agents(nodes=None):
         if file.is_file() and not file.is_symlink():
             agents.append(dict(registry.markdown_agent(file),source='Claude',file=registry.display_path(file)))
     agents.extend(registry.hermes_profiles(hermes_logs.HOME))
-    agents.extend(registry.antigravity_agents(antigravity_logs.ROOT/'config'))
+    agents.extend(antigravity_definitions())
     registry.bind_agents(agents,nodes or {})
     return agents
 
