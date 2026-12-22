@@ -16,6 +16,25 @@ def stamp(s):
     try:return int(datetime.fromisoformat(s.replace('Z','+00:00')).timestamp())
     except Exception:return 0
 
+def codex_environment(meta):
+    origin=str(meta.get('originator') or '').lower().replace('_',' ').replace('-',' ')
+    src=meta.get('source')
+    if 'desktop' in origin or origin=='codex app':return 'desktop'
+    if src in ('cli','exec') or origin.startswith('codex cli'):return 'cli'
+    if src in ('vscode','ide') or any(k in origin for k in ('vscode','vs code','jetbrains','codex ide')):return 'ide'
+    return 'unknown'
+
+def assign_codex_environments(nodes):
+    for n in nodes.values():
+        n['source']='Codex'
+        root=n
+        seen=set()
+        while root['parent'] in nodes and root['parent'] not in seen:
+            seen.add(root['id'])
+            root=nodes[root['parent']]
+        if root['environment']!='unknown':
+            n['environment']=root['environment']
+
 def read(path):
     stat=path.stat()
     pos,n,ino=cache.get(path,(0,None,None))
@@ -41,7 +60,7 @@ def read(path):
                 spawn=sub.get('thread_spawn',{}) if isinstance(sub,dict) else {}
                 parent=p.get('parent_thread_id') or spawn.get('parent_thread_id')
                 guardian=p.get('thread_source')=='guardian_review' or sub=={'other':'guardian'}
-                n=dict(id=p['id'],parent=parent,kind='검토' if guardian else '작업' if parent or sub else '메인',
+                n=dict(id=p['id'],parent=parent,environment=codex_environment(p),kind='검토' if guardian else '작업' if parent or sub else '메인',
                     name=spawn.get('agent_nickname') or p.get('agent_nickname'),role=spawn.get('agent_role') or p.get('agent_role'),
                     project=Path(p.get('cwd') or '').name,branch=(p.get('git') or {}).get('branch'),model='',start=t,last=t,end=0,state='unknown',log=[],history={},files=[],tokens=0,calls=0)
                 n['skip']=max(0,(p.get('subagent_history_start_ordinal') or 1)-1)
@@ -122,7 +141,7 @@ def scan():
                 x['history']=combined
             nodes[x['id']]=x
         except Exception:errors+=1
-    for n in nodes.values():n['source']='Codex'
+    assign_codex_environments(nodes)
     try:
         extra,failed=claude_logs.collect()
         nodes.update(extra)

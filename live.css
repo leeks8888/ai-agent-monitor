@@ -61,3 +61,9 @@ nav{padding:11px 0}.panel#relation{padding:9px 12px}.flow{padding:6px 0 0}
  #providers button{flex-basis:0}
  .provider-name .dot,.provider-name small{flex:none}
 }
+.envTable{overflow-x:auto}
+.envTable table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.envTable :is(th,td){padding:9px 7px;border-bottom:1px solid #24364c;text-align:right}
+.envTable th:first-child{text-align:left}
+.envTable thead{color:#9eb3cb}
+.envTable td:nth-child(3){color:#48f4c8}
