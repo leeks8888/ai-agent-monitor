@@ -18,7 +18,7 @@ function color(n){return n.color||colors[0]}
 function avatar(n){return '<div class="icon avatar" style="--c:'+color(n)+'">'+icon(n.kind==='검토'?'shield-check':n.parent?'bot':'terminal')+'</div>'}
 function root(n){let seen=new Set;while(map[n.parent]&&!seen.has(n.id)){seen.add(n.id);n=map[n.parent]}return n}
 function name(n){return esc(n.title)+(n.kind==='검토'?' · '+short(n):'')}
-function label(n){if(n.source==='Hermes')return 'Hermes · '+esc(envName(n.environment))+(n.parent?' · Subagent':'');return n.source!=='Codex'?n.source+(n.parent?' · Subagent':''):n.kind==='검토'?'Guardian':n.kind==='작업'?'Subagent'+(n.role?' · '+esc(n.role):''):'메인 세션'}
+function label(n){if(supportsEnv(n.source))return n.source+' · '+esc(envName(n.environment))+(n.parent?' · Subagent':'');return n.source!=='Codex'?n.source+(n.parent?' · Subagent':''):n.kind==='검토'?'Guardian':n.kind==='작업'?'Subagent'+(n.role?' · '+esc(n.role):''):'메인 세션'}
 const localDay=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-'),pad=v=>String(v).padStart(2,'0')
 let daily=false,chosenDate="",byMinute=false,minute=-1,day='',hour=-1,historyDay='',historyRows={},pageSize=60,chartHash=''
 const currentDay=()=>day||localDay(new Date())
@@ -107,7 +107,7 @@ function activityView(){
  out+=`<div class="row unit"><button aria-pressed="${daily}" class="${daily?'on':''}" onclick="setUnit('daily')">일별</button><button aria-pressed="${!daily&&!byMinute&&!day}" class="${!daily&&!byMinute&&!day?'on':''}" onclick="setUnit(false)">시간별</button><button aria-pressed="${byMinute}" class="${byMinute?'on':''}" onclick="setUnit(true)">분별</button><button aria-pressed="${!!day}" class="${day?'on':''}" onclick="pickDay(localDay(new Date()))">날짜별 조회</button>
  ${daily?'<small>오늘 포함 · 매일 자정 자동 이동</small>':byMinute?'<small>현재 분 포함 · 매분 자동 이동</small>':!day?'<small>현재 시간 포함 · 매시간 자동 이동</small>':'<small>막대를 선택하면 해당 시간의 기록이 표시됩니다.</small>'}</div>`
  out+='<div class=metrics>'+[['전체 이벤트',num(totals.reduce((a,b)=>a+b,0))+'건'],['활동 세션',daily?activeSessions:new Set(rows.map(r=>r.n.id)).size+'개'],['최다 활동',max?stampLabel(peak)+' · '+num(max)+'건':'—']].map(([a,b])=>'<div><small>'+a+'</small><h2>'+b+'</h2></div>').join('')+'</div>'
- out+='<div class="row keys"><select aria-label="차트 분류" onchange="group=this.value;render()"><option value="source">제품별</option><option value="kind" '+(group==='kind'?'selected':'')+'>역할별</option>'+(source==='Hermes'?'<option value="environment" '+(group==='environment'?'selected':'')+'>실행 환경별</option>':'')+'</select>'+kinds.map((k,i)=>'<span style="color:'+palette[i]+'">● '+esc(group==='environment'?envName(k):k)+' '+num(bins.reduce((a,b)=>a+b[i],0))+'</span>').join('')+'<small class=grow style="text-align:right">'+(daily?'날짜':byMinute?'분':'시간')+' 선택 · 현지 시각</small></div>'
+ out+='<div class="row keys"><select aria-label="차트 분류" onchange="group=this.value;render()"><option value="source">제품별</option><option value="kind" '+(group==='kind'?'selected':'')+'>역할별</option>'+(supportsEnv(source)?'<option value="environment" '+(group==='environment'?'selected':'')+'>실행 환경별</option>':'')+'</select>'+kinds.map((k,i)=>'<span style="color:'+palette[i]+'">● '+esc(group==='environment'?envName(k):k)+' '+num(bins.reduce((a,b)=>a+b[i],0))+'</span>').join('')+'<small class=grow style="text-align:right">'+(daily?'날짜':byMinute?'분':'시간')+' 선택 · 현지 시각</small></div>'
  out+='<div class="plot '+(daily?'days':byMinute?'minutes':'')+'">'+[0,1,2,3,4].map(i=>'<div class=gridline style="bottom:'+25*i+'%"><small>'+num(top*i/4)+'</small></div>').join('')
  out+=bins.map((b,h)=>{
  let tip=stampLabel(h)+' · '+totals[h]+'건 | '+kinds.map((k,i)=>esc(group==='environment'?envName(k):k)+' '+b[i]).join(' · ')
@@ -118,25 +118,26 @@ function activityView(){
  return out+(events.length?'<div class="list timeline">'+events.slice(0,pageSize).map(({n,t,msg})=>'<button data-id="'+esc(n.id)+'"><time>'+fmt(t)+'</time><span style="color:'+palette[kinds.indexOf(category(n))]+'">'+esc(group==='environment'?envName(category(n)):category(n))+'</span><span class="grow cut">'+name(n)+'</span><span class=cut>'+esc(msg)+'</span></button>').join('')+'</div>'+(events.length>pageSize?'<button class=full onclick="pageSize+=60;render()">더 보기</button>':''):'<div class=notice>이 시간대에 기록된 활동이 없습니다.'+(latest&&latest!==date?'<button style="margin:12px auto" value="'+latest+'" onclick="pickDay(this.value)">최근 활동일로 이동 · '+latest+'</button>':'')+'</div>')
 }
 
-const providers=['Codex','Claude Code','Desktop Code','Cowork','Hermes'],hues=['#52acff','#ff9963','#bc91ff','#2edbb2','#ffca62']
+const providers=['Codex','Claude Code','Desktop Code','Cowork','Hermes','Antigravity'],hues=['#52acff','#ff9963','#bc91ff','#2edbb2','#ffca62','#fa80b7']
 let source='',group='source',period='day'
 const hue=s=>hues[providers.indexOf(s)]
 let environment='',profile=''
-const envNames={cli:'CLI',oneshot:'CLI · One-shot',cron:'Cron',desktop:'Desktop',mattermost:'Mattermost',webui:'Web UI',tui:'TUI',local:'Local',subagent:'Subagent'}
+const supportsEnv=s=>s==='Hermes'||s==='Antigravity'
+const envNames={ide:'IDE',cli:'CLI',oneshot:'CLI · One-shot',cron:'Cron',desktop:'Desktop',mattermost:'Mattermost',webui:'Web UI',tui:'TUI',local:'Local',subagent:'Subagent'}
 const envName=key=>Object.hasOwn(envNames,key)?envNames[key]:key
-const matchProvider=n=>(!source||n.source===source)&&(source!=='Hermes'||((!environment||environment===n.environment)&&(!profile||profile===n.profile)))
+const matchProvider=n=>(!source||n.source===source)&&(!supportsEnv(source)||((!environment||environment===n.environment)&&(!profile||profile===n.profile)))
 const environments=()=>[...new Set(shown.map(n=>n.environment))].sort()
-function applyHermesFilters(){
- environment=$('hmEnv').value;profile=$('hmProfile').value;filter='';hour=minute=-1;pageSize=60;fold.clear();render()
+function applyEnvFilters(){
+ environment=$('hmEnv').value;profile=$('hmProfile')?.value||'';filter='';hour=minute=-1;pageSize=60;fold.clear();render()
 }
-function drawHermes(){
+function drawEnvFilters(){
  const panel=$('hmFilters')
- panel.hidden=source!=='Hermes'
+ panel.hidden=!supportsEnv(source)
  if(panel.hidden)return
- const all=data.filter(n=>n.source==='Hermes')
- const menu=(id,label,key,value)=>'<select id="'+id+'" aria-label="'+label+'" onchange="applyHermesFilters()"><option value="">전체 '+label+'</option>'+[...new Set(all.map(n=>n[key]))].sort().map(v=>'<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(key==='environment'?envName(v):v)+'</option>').join('')+'</select>'
+ const all=data.filter(n=>n.source===source)
+ const menu=(id,label,key,value)=>'<select id="'+id+'" aria-label="'+label+'" onchange="applyEnvFilters()"><option value="">전체 '+label+'</option>'+[...new Set(all.map(n=>n[key]))].sort().map(v=>'<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(key==='environment'?envName(v):v)+'</option>').join('')+'</select>'
  const filtered=all.filter(matchProvider)
- const html=menu('hmEnv','실행 환경','environment',environment)+menu('hmProfile','프로필','profile',profile)+'<small>'+filtered.length+'개 세션 · Subagent '+filtered.filter(n=>n.parent).length+'</small>'
+ const html=menu('hmEnv','실행 환경','environment',environment)+(source==='Hermes'?menu('hmProfile','프로필','profile',profile):'')+'<small>'+filtered.length+'개 세션 · Subagent '+filtered.filter(n=>n.parent).length+'</small>'
  if(!panel.contains(document.activeElement))panel.innerHTML=html
  else panel.querySelector('small').textContent=filtered.length+'개 세션 · Subagent '+filtered.filter(n=>n.parent).length
 }
@@ -183,24 +184,24 @@ function insight(){
  let d=shift(first,i),v=dates.get(d)||0
  cells+='<button aria-label="'+d+' '+v+'건" title="'+d+' · '+v+'건" value="'+d+'" onclick="jumpDay(this.value)" style="background:'+(v?'rgba(36,220,175,'+(.22+.78*Math.sqrt(v/max))+')':'#192b43')+'"></button>'
  }
- let hermesStats=''
- if(source==='Hermes'){
+ let envStats=''
+ if(supportsEnv(source)){
   const envEvents=new Map(),envTokens=new Map()
   for(const n of shown){
    add(envEvents,envName(n.environment),Object.values(n.days).reduce((a,b)=>a+b,0))
-   add(envTokens,envName(n.environment),n.tokens)
+   if(source!=='Antigravity'||n.reported)add(envTokens,envName(n.environment),n.tokens)
   }
   const sum=k=>shown.reduce((a,n)=>a+(n[k]||0),0)
   const estimates=shown.filter(n=>n.estimate!=null).length
-  const detail=[['API 호출',num(sum('apiCalls'))],['Subagent',num(shown.filter(n=>n.parent).length)],['예상 비용 · '+estimates+'개 세션',estimates?'$'+sum('estimate').toFixed(3):'기록 없음']]
-  hermesStats='<div class="metrics hermesMetrics">'+detail.map(([k,v])=>'<div><small>'+k+'</small><h2>'+v+'</h2></div>').join('')+'</div><div class=panels>'+bars('실행 환경별 활동',[...envEvents].sort((a,b)=>b[1]-a[1]),'#ffca62','건')+bars('실행 환경별 토큰',[...envTokens].sort((a,b)=>b[1]-a[1]),'#49baff','')+'</div>'
+  const detail=source==='Antigravity'?[['상세 로그',shown.filter(n=>n.stepCount).length+' / '+shown.length],['Subagent',num(shown.filter(n=>n.parent).length)],['토큰 기록 세션',num(shown.filter(n=>n.reported).length)]]:[['API 호출',num(sum('apiCalls'))],['Subagent',num(shown.filter(n=>n.parent).length)],['예상 비용 · '+estimates+'개 세션',estimates?'$'+sum('estimate').toFixed(3):'기록 없음']]
+  envStats='<div class="metrics hermesMetrics">'+detail.map(([k,v])=>'<div><small>'+k+'</small><h2>'+v+'</h2></div>').join('')+'</div><div class=panels>'+bars('실행 환경별 활동',[...envEvents].sort((a,b)=>b[1]-a[1]),'#ffca62','건')+bars('실행 환경별 토큰',[...envTokens].sort((a,b)=>b[1]-a[1]),'#49baff','')+'</div>'
  }
- return '<div class=stats><div class="row eventhead"><h3 class=grow>사용 통계</h3><small>선택 범위 · 전체 보관 기록</small></div><div class=metrics>'+[['동시 실행',running],['활동 일수',dates.size],['전체 이벤트',events],['도구 호출',calls],['기록된 토큰',tokens],['캐시 읽기 토큰',cache]].map(([k,v])=>'<div><small>'+k+'</small><h2>'+num(v)+'</h2></div>').join('')+'</div>'+hermesStats+'<div class="panel stat"><div class=row><h4 class=grow>52주 활동 히트맵</h4><small>날짜 선택 → 시간별 기록</small></div><div class=heat>'+cells+'</div><div class=row><small class=grow>'+first+'</small><small>'+today+'</small></div></div><div class="row periods"><h4 class=grow>최근 12개 기간 · 이벤트</h4>'+['day','week','month'].map((p,i)=>'<button class="'+(period===p?'on':'')+'" value="'+p+'" onclick="period=this.value;render()">'+['일','주','월'][i]+'</button>').join('')+'</div><div class=panels>'+bars(period==='week'?'월요일 시작':period==='day'?'일별':'월별',[...series],'#51acff','건')+'<div>'+bars('제품별 활동',top(sources),'#59a6ff','건')+bars('도구 호출 상위 6개',top(tools),'#26cea7','회')+'</div>'+bars('프로젝트별 활동 상위 6개',top(projects),'#bd96ff','건')+bars('모델별 토큰 상위 6개',top(models),'#ff9963','')+'</div><p>이벤트 수는 제품별 로그 형식에 따라 달라집니다. 토큰은 캐시 읽기를 포함하며 Codex는 세션의 마지막 모델 기준입니다. 청구량과 다를 수 있습니다.</p></div>'
+ return '<div class=stats><div class="row eventhead"><h3 class=grow>사용 통계</h3><small>선택 범위 · 전체 보관 기록</small></div><div class=metrics>'+[['동시 실행',running],['활동 일수',dates.size],['전체 이벤트',events],['도구 호출',calls],['기록된 토큰',tokens],['캐시 읽기 토큰',cache]].map(([k,v])=>'<div><small>'+k+'</small><h2>'+num(v)+'</h2></div>').join('')+'</div>'+envStats+'<div class="panel stat"><div class=row><h4 class=grow>52주 활동 히트맵</h4><small>날짜 선택 → 시간별 기록</small></div><div class=heat>'+cells+'</div><div class=row><small class=grow>'+first+'</small><small>'+today+'</small></div></div><div class="row periods"><h4 class=grow>최근 12개 기간 · 이벤트</h4>'+['day','week','month'].map((p,i)=>'<button class="'+(period===p?'on':'')+'" value="'+p+'" onclick="period=this.value;render()">'+['일','주','월'][i]+'</button>').join('')+'</div><div class=panels>'+bars(period==='week'?'월요일 시작':period==='day'?'일별':'월별',[...series],'#51acff','건')+'<div>'+bars('제품별 활동',top(sources),'#59a6ff','건')+bars('도구 호출 상위 6개',top(tools),'#26cea7','회')+'</div>'+bars('프로젝트별 활동 상위 6개',top(projects),'#bd96ff','건')+bars('모델별 토큰 상위 6개',top(models),'#ff9963','')+'</div>'+(source==='Antigravity'?'<p>상세 로그가 있는 세션만 활동에 집계하며 토큰이 기록되지 않은 환경은 토큰 순위에서 제외합니다.</p>':'')+'<p>이벤트 수는 제품별 로그 형식에 따라 달라집니다. 토큰은 캐시 읽기를 포함하며 Codex는 세션의 마지막 모델 기준입니다. 청구량과 다를 수 있습니다.</p></div>'
 }
 
 </script><script src="/live.js"></script><script>
 function render(){
-drawSources();drawHermes()
+drawSources();drawEnvFilters()
 document.body.classList.toggle('activity',view>=4)
 let scoped=data.filter(matchProvider).sort(orderLive);
 let trail=new Set()
@@ -253,7 +254,7 @@ let parent=map[n.parent],children=kids[n.id]||[],btn=x=>'<button style="--c:'+co
 rel.innerHTML='<div class=row>'+icon('workflow')+'<b>세션 관계</b><div class=grow></div><small>상위 → 선택 → 하위</small></div><div class=flow>'+(parent?btn(parent):'<span class=empty>'+(n.parent?'상위 기록 없음':'최상위')+'</span>')+icon('move-right')+btn(n)+icon('move-right')+(children.length?'<button style="--c:#25c5a6" onclick="focusTree()">'+children.length+'개 하위 세션</button>':'<span class=empty>하위 없음</span>')+'</div>'
 let log=n.log.map(([t,msg])=>'<div class=log title="'+new Date(t*1000).toLocaleString('ko-KR')+'"><time>'+fmt(t)+'</time>'+esc(msg)+'</div>').join('')||'<p>표시할 활동 기록이 없습니다.</p>'
 let date=t=>new Date(t*1000).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
-let info='<section>'+pair('제품',esc(n.source))+(n.source==='Hermes'?pair('실행 환경',esc(envName(n.environment)))+pair('프로필',esc(n.profile))+pair('API 호출',num(n.apiCalls))+pair('추론 토큰',num(n.reasoning))+pair('캐시 쓰기',num(n.cacheWrite))+pair('예상 비용',n.estimate==null?'기록 없음':'$'+n.estimate.toFixed(4)):'')+pair('프로젝트',esc(n.project))+pair('브랜치',esc(n.branch||'기록 없음'))+pair('최근 활동',esc(n.log[0]?.[1]||'기록 없음'))+'</section><section>'+pair('상위 세션',parent?link(parent):n.parent?'기록 없음':'최상위')+pair('하위 세션',children.length+'개')+pair('상태',badge(n))+pair('시작',date(n.start))+pair('마지막 기록',date(n.last))+pair('도구 호출',num(n.calls)+'회')+pair('세션 토큰',n.tokens?num(n.tokens):'기록 없음')+pair('캐시 읽기',n.cacheRead?num(n.cacheRead):'—')+(n.state==='bridge'?'<p>통합 Cowork의 로컬 도구 기록입니다. 클라우드 작업의 실행·완료 상태는 제공되지 않습니다.</p>':'')+(n.state==='stale'?'<p>3분 이상 새 기록이 없어 실행 여부를 확인할 수 없습니다.</p>':'')+'</section><section><div class=row><h4 class=grow>최근 활동</h4><button class="plain link" onclick="tab=3;detail();lucide.createIcons()">모두 보기</button></div>'+n.log.slice(0,4).map(([t,m])=>'<div class=log><time>'+fmt(t)+'</time>'+esc(m)+'</div>').join('')+'</section><section><button class=full onclick="focusTree()">'+icon('network')+'이 트리만 보기</button><button class=full onclick="navigator.clipboard.writeText(map[selected].id.replace(/^(cc|cow):/,&quot;&quot;)).then(()=>this.innerText=\'복사 완료\')">'+icon('copy')+'세션 ID 복사</button></section>'
+let info='<section>'+pair('제품',esc(n.source))+(n.source==='Antigravity'?pair('실행 환경',esc(envName(n.environment)))+pair('기록 범위',n.stepCount?num(n.stepCount)+'개 단계':'요약만 있음')+pair('토큰 기록',n.reported?num(n.reported)+'개 단계':'기록 없음'):n.source==='Hermes'?pair('실행 환경',esc(envName(n.environment)))+pair('프로필',esc(n.profile))+pair('API 호출',num(n.apiCalls))+pair('추론 토큰',num(n.reasoning))+pair('캐시 쓰기',num(n.cacheWrite))+pair('예상 비용',n.estimate==null?'기록 없음':'$'+n.estimate.toFixed(4)):'')+pair('프로젝트',esc(n.project))+pair('브랜치',esc(n.branch||'기록 없음'))+pair('최근 활동',esc(n.log[0]?.[1]||'기록 없음'))+'</section><section>'+pair('상위 세션',parent?link(parent):n.parent?'기록 없음':'최상위')+pair('하위 세션',children.length+'개')+pair('상태',badge(n))+pair('시작',date(n.start))+pair('마지막 기록',date(n.last))+pair('도구 호출',n.stepCount===0?'기록 없음':num(n.calls)+'회')+pair('세션 토큰',n.tokens?num(n.tokens):'기록 없음')+pair('캐시 읽기',n.cacheRead?num(n.cacheRead):'—')+(n.state==='bridge'?'<p>통합 Cowork의 로컬 도구 기록입니다. 클라우드 작업의 실행·완료 상태는 제공되지 않습니다.</p>':'')+(n.state==='stale'?'<p>3분 이상 새 기록이 없어 실행 여부를 확인할 수 없습니다.</p>':'')+'</section><section><div class=row><h4 class=grow>최근 활동</h4><button class="plain link" onclick="tab=3;detail();lucide.createIcons()">모두 보기</button></div>'+n.log.slice(0,4).map(([t,m])=>'<div class=log><time>'+fmt(t)+'</time>'+esc(m)+'</div>').join('')+'</section><section><button class=full onclick="focusTree()">'+icon('network')+'이 트리만 보기</button><button class=full onclick="navigator.clipboard.writeText(map[selected].id.replace(/^(cc|cow|ag):/,&quot;&quot;)).then(()=>this.innerText=\'복사 완료\')">'+icon('copy')+'세션 ID 복사</button></section>'
 $('details').innerHTML='<section><div class=row>'+avatar(n)+'<div class=grow><h3>'+name(n)+'</h3><p>'+label(n)+' · '+short(n)+'</p></div>'+badge(n)+'</div></section>'+[info,'<section>'+pair('모델',esc(n.model||'기록 없음'))+pair('역할',esc(n.role||label(n)))+pair('세션 ID',esc(n.id))+pair('상위 ID',esc(n.parent||'없음'))+'</section><section><h4>하위 세션</h4>'+children.map(k=>pair(badge(k),link(k))).join('')+'</section>','<section><h4>적용된 패치 · '+n.files.length+'</h4>'+(n.files.map(f=>'<p>'+esc(f)+'</p>').join('')||'<p>성공한 패치 이벤트가 없습니다. 셸 등 다른 경로로 변경된 파일은 표시되지 않습니다.</p>')+'</section>','<section><h4>최근 활동 · 최대 40건</h4><br>'+log+'</section>'][tab]
 }
 function change(i){history.replaceState(null,'',i===2?'#subagents':i===4?'#activity':i===5?'#stats':'/');view=i;if(i===4)refreshChart();$('board').scrollTop=0;filter='';scale=0;$('q').value='';render()}
@@ -288,9 +289,10 @@ $('live').innerHTML='<i class=dot></i> LIVE';$('live').style.color='';$('clock')
 }catch(e){console.error(e);last='';document.title='연결 지연 · AI Monitor';$('strip').hidden=true;$('liveCount').textContent='—';$('live').textContent='연결 지연';$('live').style.color='#fb896d'}
 await refreshChart();setTimeout(poll,1000)
 }
-function route(){if(location.hash==='#hermes'){switchSource('Hermes');change(0)}else if(location.hash==='#subagents')change(2);else if(location.hash==='#activity')change(4);else if(location.hash==='#stats')change(5)}
+function route(){if(location.hash==='#antigravity'){switchSource('Antigravity');change(0)}else if(location.hash==='#hermes'){switchSource('Hermes');change(0)}else if(location.hash==='#subagents')change(2);else if(location.hash==='#activity')change(4);else if(location.hash==='#stats')change(5)}
 window.onhashchange=route
 if(location.hash==='#subagents')view=2
+if(location.hash==='#antigravity'){source='Antigravity';view=0}
 if(location.hash==='#hermes'){source='Hermes';view=0}
 if(location.hash==='#sessions')view=1
 if(location.hash==='#activity')view=4

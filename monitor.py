@@ -1,3 +1,4 @@
+import antigravity_logs
 import claude_logs,tomllib,hermes_logs
 from collections import Counter
 import os, json, time, sqlite3, threading, sys
@@ -128,6 +129,13 @@ def scan():
         errors+=failed
     except Exception as exc:
         print('Claude:',type(exc).__name__,flush=True)
+        errors+=1
+    try:
+        ag,failed=antigravity_logs.collect()
+        nodes.update(ag)
+        errors+=failed
+    except Exception as exc:
+        print('Antigravity:',type(exc).__name__,flush=True)
         errors+=1
     hermes,failed=hermes_logs.collect()
     nodes.update(hermes)
