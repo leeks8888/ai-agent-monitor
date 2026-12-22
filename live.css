@@ -37,3 +37,7 @@ nav{padding:11px 0}.panel#relation{padding:9px 12px}.flow{padding:6px 0 0}
 .days .column:last-child .tick{right:0}
 @container(max-width:405px){.days .column:nth-child(15) .major,.days .column:nth-child(25) .major,.days .column:nth-child(30) .major{display:none}}
 .timeline{grid-template-columns:minmax(0,1fr)}.timeline button{min-width:0}
+#hmFilters:not([hidden]){display:flex;flex:none;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 0}
+#hmFilters select{padding:5px 8px;max-width:44%;font-size:12px}
+#providers{flex-wrap:wrap}
+@media(max-width:900px){#providers{flex-wrap:nowrap}}

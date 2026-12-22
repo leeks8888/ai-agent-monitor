@@ -1,4 +1,4 @@
-import claude_logs,tomllib
+import claude_logs,tomllib,hermes_logs
 from collections import Counter
 import os, json, time, sqlite3, threading, sys
 from pathlib import Path
@@ -129,6 +129,9 @@ def scan():
     except Exception as exc:
         print('Claude:',type(exc).__name__,flush=True)
         errors+=1
+    hermes,failed=hermes_logs.collect()
+    nodes.update(hermes)
+    errors+=failed
     for n in nodes.values():
         if n['state']=='running':
             cutoff=int(time.time())-60

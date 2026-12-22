@@ -12,7 +12,7 @@ function toggleLive(){
  render()
 }
 function openLive(id){
- selected=id;tab=0;source='';filter='';hide=false;fold.clear();scale=0
+ selected=id;tab=0;filter='';hide=false;fold.clear();scale=0
  $('q').value='';view=0;filter=root(map[id]).id
  history.replaceState(null,'','/')
  render()
@@ -46,7 +46,7 @@ function updatePulse(){
  }
 }
 function drawLive(){
- const all=data.filter(isLive),runs=all.filter(n=>(!source||source===n.source)&&(!filter||root(n).id===filter)&&(!hide||n.kind!=='검토')).sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))
+ const all=data.filter(isLive),runs=all.filter(n=>matchProvider(n)&&(!filter||root(n).id===filter)&&(!hide||n.kind!=='검토')).sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))
  document.title=(all.length?'🟢 ('+all.length+') ':'')+'AI Monitor'
  const strip=$('strip'),pos=strip.scrollLeft
  $('liveCount').textContent=runs.length+(runs.length!==all.length?' / '+all.length:'')
