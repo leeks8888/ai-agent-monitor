@@ -1,0 +1,39 @@
+#liveArea{flex:none;border-bottom:1px solid var(--line);padding:10px 0 9px}
+#liveArea .tools{flex-wrap:wrap;gap:5px}
+#liveArea .tools button{padding:5px 9px;font-size:11px}
+#liveArea .tools button:disabled{display:none}
+#liveArea .tools button.on{background:#10352f;color:#61efc4;box-shadow:inset 0 0 0 1px #21745e}
+#liveArea .tools b{letter-spacing:1.1px;color:#6df3c7;font-size:11px}
+#liveCount{background:#133832;color:#6df3c7;border-radius:9px;padding:2px 7px;font-weight:600;font-size:12px}
+#strip:not([hidden]){display:flex;gap:9px;overflow-x:auto;padding:8px 2px 3px;scrollbar-width:thin;scrollbar-color:#35526a transparent}
+.agentLive{display:block;flex:1 0 192px;min-width:0;max-width:296px;padding:10px 12px;text-align:left;background:linear-gradient(115deg,#102b30,#0e192d 85%);border:1px solid #226051;border-radius:10px}
+.agentLive:hover,.agentLive.picked{border-color:#49e9b5;background:#112e35}
+.agentLive .dot,.elapsed{color:#44e9b5}.elapsed{font-weight:600;font-variant-numeric:tabular-nums}
+.agentLive .origin,.subline{font-size:11px;color:#92b8c9;margin-top:4px}
+.agentLive .recent{font-size:12px;margin:6px 0;color:#ddeaf9}
+.pulse{height:19px;display:flex;gap:2px;align-items:end}
+.pulse i{flex:1;background:linear-gradient(#71f9cb,#1ac59d);border-radius:2px;min-height:1px}
+.card .pulse{height:14px;margin-top:7px}
+.card.mini.status-running{height:67px}.card.mini.status-running .meta{bottom:26px}
+.card.mini .pulse{position:absolute;left:10px;right:10px;bottom:6px}
+.card.status-done:not(.sel):not(:hover){opacity:.74;filter:saturate(.65)}
+.card.status-error{border-color:#ff5f77}
+.card.status-running,.list button.status-running{border-color:#34eeb6;animation:breathe 2.4s ease-in-out infinite}
+.card.status-running.sel{outline:2px solid #91d8ff;outline-offset:2px}
+@keyframes breathe{0%,100%{box-shadow:0 0 5px #19e7ad33}50%{box-shadow:0 0 17px #19e7ad66,inset 0 0 9px #19e7ad12}}
+.limb.lit:after,.stack.lit:before,.children:has(>.lit):before{border:0;width:2px;opacity:1;background:linear-gradient(#179473 0%,#179473 50%,#aeffe7 85%,#179473 100%) 0 0/100% 36px;animation:travelY 1.2s linear infinite}
+.stack>.tree.lit:before,.limb.lit:before{border:0;height:2px;background:linear-gradient(90deg,#149675,#a6ffe4,#149675) 0 0/28px 100%;animation:travelX 1.2s linear infinite}
+.stack>.tree.lit:before{top:29px}
+@keyframes travelY{to{background-position:0 36px}}
+@keyframes travelX{to{background-position:28px 0}}
+nav{padding:11px 0}.panel#relation{padding:9px 12px}.flow{padding:6px 0 0}
+@media(max-height:840px),(max-width:900px){.agentLive .origin,.agentLive .subline,#noRun{display:none}.agentLive{padding:7px 9px;flex-basis:168px}.pulse{height:12px}#liveArea{padding:6px 0}.flow{padding:2px}.panel#relation{margin:4px 0}}
+@media(max-width:900px){main{height:auto;min-height:88dvh}.board{flex:none;height:55dvh}#liveArea .tools button{padding:4px}#strip{max-width:calc(100vw - 20px)}}
+@media(prefers-reduced-motion:reduce){.card.status-running,.list button.status-running,.limb.lit:after,.stack.lit:before,.children:has(>.lit):before,.stack>.tree.lit:before,.limb.lit:before{animation:none}}
+.days .column{padding:0 .45%}
+.days .column .tick,.days .column b{display:none}
+.days .column .major{display:block;font-variant-numeric:tabular-nums}
+.days .column:is(:hover,:focus-visible,.chosen) b{display:block;background:#172944;padding:2px 4px;z-index:1;border-radius:4px}
+.days .column:last-child .tick{right:0}
+@container(max-width:405px){.days .column:nth-child(15) .major,.days .column:nth-child(25) .major,.days .column:nth-child(30) .major{display:none}}
+.timeline{grid-template-columns:minmax(0,1fr)}.timeline button{min-width:0}
