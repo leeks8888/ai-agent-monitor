@@ -14,7 +14,7 @@ Finder에서 Start.command를 열고 http://127.0.0.1:8765 에 접속합니다. 
 
 ## Claude 통합
 
-상단 제품 필터에서 Codex, Claude Code, Desktop Code, Cowork를 선택합니다. 숫자는 현재 로컬에 남은 세션 수이며 ▶ 표시는 최근 실행 추정치입니다. 일반 Claude 채팅과 클라우드 전용 기록은 수집하지 않습니다.
+상단 제품 필터에서 Codex, Claude, Hermes, Antigravity를 선택합니다. [Claude](http://127.0.0.1:8765/#claude)는 Code CLI, Desktop Code, Cowork를 합산합니다. 실행 환경 필터로 범위를 좁히거나 활동 기록에서 실행 환경별 분류를 선택할 수 있습니다. 사용 통계에는 환경별 세션, 활동, 도구 호출, 기록된 토큰이 표시됩니다. 숫자는 현재 로컬에 남은 세션 수이며 ▶ 표시는 최근 실행 추정치입니다. 일반 Claude 채팅과 클라우드 전용 기록은 수집하지 않습니다.
 
 - Claude Code는 ~/.claude/projects 아래 세션 및 subagents/agent-*.jsonl을 읽습니다. CLAUDE_CONFIG_DIR 설정을 지원합니다.
 - Desktop Code는 ~/Library/Application Support/Claude/claude-code-sessions 아래 local_*.json의 cliSessionId 또는 로그의 claude-desktop 표기로 식별합니다. 같은 ID의 CLI 로그는 한 번만 표시합니다. 메타데이터만 남은 경우 활동 내역이 없을 수 있습니다.

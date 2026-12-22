@@ -57,3 +57,7 @@ nav{padding:11px 0}.panel#relation{padding:9px 12px}.flow{padding:6px 0 0}
  .provider-name{font-size:11px}
  #providers .provider-count b{min-width:20px}
 }
+@media(min-width:901px){
+ #providers button{flex-basis:0}
+ .provider-name .dot,.provider-name small{flex:none}
+}

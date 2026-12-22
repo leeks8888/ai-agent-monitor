@@ -59,7 +59,7 @@ function drawLive(){
  $('collapseLive').textContent=compact?'펼치기':'접기'
  strip.hidden=compact||!runs.length
  $('noRun').textContent=runs.length?'':'현재 범위에 실행 중인 세션 없음'
- strip.innerHTML=runs.map(n=>'<button class="agentLive '+(n.id===selected?'picked':'')+'" data-open="'+esc(n.id)+'" title="'+name(n)+'"><span class=row><i class=dot></i><strong class="cut grow">'+name(n)+'</strong><time class=elapsed></time></span><span class="cut origin">'+esc(n.source)+(n.parent?' · '+label(n):' · 메인')+'</span><span class="cut recent">'+esc(n.log[0]?.[1]||'작업 시작')+'</span><span class=pulse data-pulse="'+esc(n.id)+'"></span><span class="row subline"><span class=total60></span><span class=grow></span><span class=ago></span></span></button>').join('')
+ strip.innerHTML=runs.map(n=>'<button class="agentLive '+(n.id===selected?'picked':'')+'" data-open="'+esc(n.id)+'" title="'+name(n)+'"><span class=row><i class=dot></i><strong class="cut grow">'+name(n)+'</strong><time class=elapsed></time></span><span class="cut origin">'+(supportsEnv(n.source)?label(n)+(n.parent?'':' · 메인'):esc(n.source)+(n.parent?' · '+label(n):' · 메인'))+'</span><span class="cut recent">'+esc(n.log[0]?.[1]||'작업 시작')+'</span><span class=pulse data-pulse="'+esc(n.id)+'"></span><span class="row subline"><span class=total60></span><span class=grow></span><span class=ago></span></span></button>').join('')
  strip.scrollLeft=pos
  updatePulse()
 }
