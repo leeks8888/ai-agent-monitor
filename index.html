@@ -7,7 +7,7 @@
 .chart{margin:15px 0;border-style:solid;padding:18px;color-scheme:dark}.barhead{flex-wrap:wrap;gap:5px}.barhead button,.barhead input{padding:6px 9px;font-size:12px}.barhead button:disabled{opacity:.35}.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0;gap:8px}.metrics>div{background:#112039;padding:12px;border-radius:8px}.metrics h2{margin:7px 0 0;font-variant-numeric:tabular-nums}.keys{gap:14px;font-size:12px;flex-wrap:wrap}.plot{height:162px;position:relative;margin:30px 0 28px 44px;display:flex}.gridline{position:absolute;width:100%;border-top:1px dashed #243853;pointer-events:none}.gridline small{position:absolute;right:102%;top:-8px;font-size:11px}.column{position:relative;flex:1;min-width:0;padding:0 1%;border:none;background:none;flex-direction:column-reverse;gap:0;border-radius:3px}.column i{width:100%;flex:none;min-height:0}.column i:not([style^="height:0%"]){min-height:2px}.column b,.tick{font-size:10px;position:absolute;bottom:-21px;color:#92abc9}.column b{position:relative;bottom:3px;color:#cfe6ff}.column.chosen,.column:focus-visible{outline:1px solid #61baff;background:#17467966}.chosen .tick{color:#62baff}.eventhead{margin-top:18px}.timeline{gap:4px}.timeline button{padding:10px;font-size:12px}.timeline button span:last-child{max-width:45%}body.activity nav .ico,body.activity #zoom{display:none}@media(max-width:1040px){.column:nth-child(odd) .tick,.column b{display:none}.chart{padding:10px}.metrics h2{font-size:13px}.keys{gap:6px}.metrics>div{padding:7px}.keys small{display:none}}
 </style><link rel="stylesheet" href="/stats.css"><link rel="stylesheet" href="/chat.css"><style></style>
 <link rel="stylesheet" href="/live.css"><header><div class=brand><i data-lucide="hexagon"></i>AI Monitor</div><div class=sep></div><span class=crumb>로컬 워크스페이스　 <span class=mut>/</span>　 에이전트 모니터</span><div class=grow></div><label class="row search"><i data-lucide=search></i><input id=q placeholder="세션, 프로젝트, ID 검색"></label><div class="row live" id=live>연결 중</div><span id=clock class=mut></span></header>
-<div class=layout><aside id=side></aside><main><div id=providers></div><div id=hmFilters hidden></div><div id=liveArea><div class="row tools"><b>LIVE AGENTS</b><span id=liveCount>0</span><small id=noRun></small><div class=grow></div><button id=first onclick="priority=!priority;render()">실행 중 우선</button><button id=only onclick="toggleLive()">실행 중만</button><button id=collapseLive class=plain onclick="compact=!compact;drawLive()">접기</button></div><div id=strip></div></div><nav><div class=icon><i data-lucide=folder-open></i></div><div class=grow><h2 id=heading>에이전트 트리</h2><div id=summary class=mut></div></div><select id=scope aria-label="세션 선택"></select><button class=ico title="축소" onclick="resize(-.1)"><i data-lucide=minus></i></button><small id=zoom>100%</small><button class=ico title="확대" onclick="resize(.1)"><i data-lucide=plus></i></button><button class=ico title="화면 맞춤" onclick="resize(0)"><i data-lucide=scan></i></button><button class=ico title="넓게 보기" onclick="document.body.classList.toggle('wide');resize(0)"><i data-lucide=maximize-2></i></button></nav>
+<div class=layout><aside id=side></aside><main><div id=providers></div><div id=hmFilters hidden></div><div id=liveArea><div class="row tools"><b>LIVE AGENTS</b><span id=liveCount>0</span><small id=noRun></small><div class=grow></div><button id=first onclick="priority=!priority;render()">실행 중 우선</button><button id=only onclick="toggleLive()">실행 중만</button><button id=collapseLive class=plain onclick="compact=!compact;drawLive()">접기</button></div><div id=strip></div></div><nav><div class=icon><i data-lucide=folder-open></i></div><div class=grow><h2 id=heading>에이전트 트리</h2><div id=summary class=mut></div></div><select id=scope aria-label="기간 또는 세션 선택"></select><button class=ico title="축소" onclick="resize(-.1)"><i data-lucide=minus></i></button><small id=zoom>100%</small><button class=ico title="확대" onclick="resize(.1)"><i data-lucide=plus></i></button><button class=ico title="화면 맞춤" onclick="resize(0)"><i data-lucide=scan></i></button><button class=ico title="넓게 보기" onclick="document.body.classList.toggle('wide');resize(0)"><i data-lucide=maximize-2></i></button></nav>
 <div class=board id=board></div><div class=panel id=relation></div><footer id=foot></footer></main><article><div class=tabs id=tabs></div><div id=details></div></article></div>
 <script src="/lucide.min.js"></script><script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),icon=s=>'<i data-lucide="'+s+'"></i>',fmt=t=>new Date(t*1000).toLocaleTimeString('ko-KR',{hour12:false}),num=n=>n.toLocaleString('ko-KR'),short=n=>n.id.slice(-6)
@@ -239,6 +239,22 @@ function insight(){
 }
 
 </script><script src="/live.js"></script><script>
+const treePeriods=new Map([['1h',['최근 1시간',3600]],['24h',['최근 24시간',86400]],['7d',['최근 7일',604800]],['30d',['최근 30일',2592000]]])
+let treePeriod='',nextExpiry=Infinity
+const contextParents=new Set()
+function recentTree(nodes,now){
+ const seconds=treePeriods.get(treePeriod)[1]
+ const keep=new Set()
+ for(const n of nodes){
+  if((hide&&n.kind==='검토')||n.last+seconds<now)continue
+  nextExpiry=Math.min(nextExpiry,n.last+seconds+1)
+  for(let p=n;p&&!keep.has(p.id);p=map[p.parent]){
+   keep.add(p.id)
+   if(p.last+seconds<now)contextParents.add(p.id)
+  }
+ }
+ return nodes.filter(n=>keep.has(n.id))
+}
 let customRole=''
 function matchesCustomRole(n,role){
  return n.source==='Codex'&&n.kind==='작업'&&n.role===role
@@ -247,7 +263,12 @@ function render(){
  if(view!==2||(source&&source!=='Codex')||!definitions.some(a=>a.name===customRole))customRole=''
 drawSources();drawEnvFilters()
 document.body.classList.toggle('activity',view>=4)
-let scoped=data.filter(matchProvider).sort(orderLive);
+let scoped=data.filter(matchProvider).sort(orderLive)
+if(view||filter)treePeriod=''
+contextParents.clear()
+nextExpiry=Infinity
+const allRoots=scoped.filter(n=>!map[n.parent])
+if(treePeriod)scoped=recentTree(scoped,Math.floor(Date.now()/1000))
 let trail=new Set()
 for(let n of scoped.filter(n=>isLive(n)&&(!hide||n.kind!=='검토'))){
  while(n&&!trail.has(n.id)){trail.add(n.id);n=map[n.parent]}
@@ -257,17 +278,23 @@ if(priority&&!view)scoped.sort((a,b)=>Number(trail.has(b.id))-Number(trail.has(a
 let roots=scoped.filter(n=>!map[n.parent]),query=$('q').value.trim().toLowerCase()
 let match=n=>[n.id,n.title,n.source,n.project,n.role,n.branch,n.model,label(n),states[n.state][0],...n.files].join(' ').toLowerCase().includes(query)
 let found=scoped.filter(n=>match(n)&&(!hide||n.kind!=='검토')),ids=new Set(found.map(n=>root(n).id))
-let active=roots.filter(n=>ids.has(n.id)&&(filter?n.id===filter:query||n===roots.find(a=>a.source===n.source)||trail.has(n.id)||kids[n.id]?.some(k=>!hide||k.kind!=='검토')))
+let active=roots.filter(n=>ids.has(n.id)&&(filter?n.id===filter:!!treePeriod||query||n===roots.find(a=>a.source===n.source)||trail.has(n.id)||kids[n.id]?.some(k=>!hide||k.kind!=='검토')))
 shown=view?scoped.filter(n=>match(n)&&(!filter||root(n).id===filter)&&(view===2?n.kind==='작업'&&(!customRole||matchesCustomRole(n,customRole)):view===3?n.kind==='검토':true)):scoped.filter(n=>active.includes(root(n))&&(!hide||n.kind!=='검토'))
 if(!shown.some(n=>n.id===selected))selected=shown[0]?.id||''
-let options='<option value="">'+(view?'전체 범위':'최근 · 하위 세션')+'</option>'+roots.map(n=>'<option value="'+esc(n.id)+'">'+name(n)+' · '+short(n)+'</option>').join('')
-if($('scope').innerHTML!==options){$('scope').innerHTML=options;$('scope').value=filter}
+const scope=$('scope')
+const periods=view?'':[...treePeriods].map(([key,[title]])=>'<option value="period:'+key+'">'+title+'</option>').join('')
+const choices=treePeriod&&!runningOnly?allRoots:roots
+const options='<option value="">'+(view?'전체 범위':'최근 · 하위 세션')+'</option>'+periods+'<optgroup label="개별 세션">'+choices.map(n=>'<option value="'+esc(n.id)+'">'+name(n)+' · '+short(n)+'</option>').join('')+'</optgroup>'
+if(scope.innerHTML!==options)scope.innerHTML=options
+scope.value=treePeriod?'period:'+treePeriod:filter
+scope.title=treePeriod?'마지막 활동 기준 · '+treePeriods.get(treePeriod)[0]:'세션 선택'
 let count=s=>shown.filter(n=>n.state===s).length
 $('side').innerHTML=views.map(([i,t],j)=>'<button title="'+t+'" class="'+(j===view?'on':'')+'" onclick="change('+j+')">'+icon(i)+'<span>'+t+'</span></button>').join('')+'<div class=grow></div><div class=label>현재 표시 범위</div>'+Object.entries(states).map(([s,[t,c]])=>'<div class=legend><i class=dot style="color:'+c+'"></i><span>'+t+'</span>'+count(s)+'</div>').join('')
 $('heading').textContent=views[view][1]
 $('summary').textContent='메인 '+shown.filter(n=>n.kind==='메인').length+'　·　Subagent '+shown.filter(n=>n.kind==='작업').length+'　·　자동 검토 '+shown.filter(n=>n.kind==='검토').length
 let html=''
 if(!shown.length&&runningOnly)html='<div class=notice>현재 범위에서 실행 중인 에이전트가 없습니다.<button class=full onclick="toggleLive()">실행 중 필터 해제</button></div>'
+else if(!shown.length&&treePeriod)html='<div class=notice>'+treePeriods.get(treePeriod)[0]+' 동안 조건에 맞는 활동이 없습니다.</div>'
 else if(!shown.length&&!(source==='Codex'&&view>=4))html='<div class=notice>표시할 '+(view===2?'실행 이력이': '세션이')+' 없습니다.<br>새 기록이 감지되면 자동으로 표시됩니다.</div>'
 else if(view===5)html=insight()
 else if(view===4)html=activityView()
@@ -288,7 +315,7 @@ detail();enhanceTree();drawLive();lucide.createIcons();fit()
 }
 function card(n,mini){
 let ch=(kids[n.id]||[]).filter(k=>shown.includes(k)).sort(orderLive),closed=fold.has(n.id)
-return '<div class=tree style="--c:'+color(n)+'"><div class="card '+(mini?'mini ':'')+(n.id===selected?'sel':'')+'" data-id="'+esc(n.id)+'" title="'+name(n)+'"><div class=row>'+avatar(n)+'<div class=grow><strong class=cut>'+name(n)+'</strong>'+(!mini?'<small class=cut>'+esc(n.project)+'</small>':'')+'</div>'+(ch.length?'<button class="plain fold" data-fold="'+esc(n.id)+'">'+icon(closed?'chevron-down':'chevron-up')+'</button>':'')+'</div><div class="row meta">'+badge(n)+'<div class=grow></div><span class=cut>'+(ch.length?'하위 '+ch.length:fmt(n.last))+'</span></div>'+(!mini?'<div class="row chip">'+icon(n.branch?'git-branch':'layers')+'<span class=cut>'+esc(label(n)+(n.source==='Codex'&&n.branch?' · '+n.branch:''))+'</span></div>':'')+'</div>'+(!closed&&ch.length?(filter&&!mini?'<div class=children>'+ch.map(k=>'<div class=limb style="--c:'+color(k)+'">'+card(k,true)+'</div>').join('')+'</div>':'<div class=stack>'+ch.map(k=>card(k,true)).join('')+'</div>'):'')+'</div>'
+return '<div class=tree style="--c:'+color(n)+'"><div class="card '+(mini?'mini ':'')+(n.id===selected?'sel':'')+'" data-id="'+esc(n.id)+'" title="'+name(n)+'"><div class=row>'+avatar(n)+'<div class=grow><strong class=cut>'+name(n)+'</strong>'+(!mini?'<small class=cut>'+esc(n.project)+'</small>':'')+'</div>'+(ch.length?'<button class="plain fold" data-fold="'+esc(n.id)+'">'+icon(closed?'chevron-down':'chevron-up')+'</button>':'')+'</div><div class="row meta">'+badge(n)+(contextParents.has(n.id)?'<small title="하위 세션의 연결을 위해 표시한 부모입니다">기간 밖</small>':'')+'<div class=grow></div><span class=cut>'+(ch.length?'하위 '+ch.length:fmt(n.last))+'</span></div>'+(!mini?'<div class="row chip">'+icon(n.branch?'git-branch':'layers')+'<span class=cut>'+esc(label(n)+(n.source==='Codex'&&n.branch?' · '+n.branch:''))+'</span></div>':'')+'</div>'+(!closed&&ch.length?(filter&&!mini?'<div class=children>'+ch.map(k=>'<div class=limb style="--c:'+color(k)+'">'+card(k,true)+'</div>').join('')+'</div>':'<div class=stack>'+ch.map(k=>card(k,true)).join('')+'</div>'):'')+'</div>'
 }
 function detail(){
 let n=map[selected],rel=$('relation')
@@ -304,10 +331,23 @@ $('details').innerHTML='<section><div class=row>'+avatar(n)+'<div class=grow><h3
 }
 function change(i){history.replaceState(null,'',i===2?'#subagents':i===4?'#activity':i===5?'#stats':'/');view=i;if(i===4)refreshChart();$('board').scrollTop=0;filter='';scale=0;$('q').value='';render()}
 function focusTree(){runningOnly=false;history.replaceState(null,'','/');filter=root(map[selected]).id;view=0;hide=false;fold.clear();scale=0;$('q').value='';render()}
-function fit(){let s=$('stage');if(!s)return;let z=scale||Math.max(.65,Math.min(1.1,Math.max(.84,($('board').clientHeight-6)/s.offsetHeight),($('board').clientWidth-8)/s.offsetWidth));s.style.zoom=z;$('zoom').textContent=Math.round(z*100)+'%'}
+function fit(){
+ let s=$('stage');if(!s)return
+ if(treePeriod){
+  s.classList.add('periodTree')
+  const width=$('board').clientWidth-20
+  const columns=Math.max(1,Math.floor(width/215))
+  s.style.setProperty('--columns',Math.min(columns,s.querySelectorAll(':scope > .tree > .children > .limb').length)||1)
+ }
+ let z=scale||Math.max(.65,Math.min(1.1,Math.max(.84,($('board').clientHeight-6)/s.offsetHeight),($('board').clientWidth-8)/s.offsetWidth));s.style.zoom=z;$('zoom').textContent=Math.round(z*100)+'%'}
 function resize(d){scale=d?Math.max(.4,Math.min(1.8,(parseInt($('zoom').textContent)/100)+d)):0;fit()}
 window.onresize=fit
-$('scope').onchange=e=>{filter=e.target.value;scale=0;fold.clear();render()}
+$('scope').onchange=e=>{
+ const value=e.target.value
+ treePeriod=value.startsWith('period:')?value.slice(7):''
+ filter=treePeriod?'':value
+ scale=0;fold.clear();$('board').scrollTo(0,0);render()
+}
 $('q').oninput=()=>{fold.clear();render()}
 document.onclick=e=>{
 const profileButton=e.target.closest('[data-role-filter]')
@@ -332,7 +372,7 @@ try{
 let res=await fetch('/data',{signal:AbortSignal.timeout(4000)});let r=await res.json()
 if(Date.now()/1000-r.at>10)throw Error()
 if(!r.nodes.every(x=>x.source))throw Error();let hash=JSON.stringify([r.nodes,r.errors,r.agents])
-if(last!==hash){
+if(last!==hash||Date.now()/1000>=nextExpiry){
 definitions=r.agents||[];data=r.nodes.map(dashboardSession);errors=r.errors;map=Object.fromEntries(data.map(n=>[n.id,n]));kids=Object.create(null)
 data.forEach(n=>{if(n.parent)(kids[n.parent]??=[]).push(n)})
 let i=0;data.filter(n=>!map[n.parent]).forEach(n=>n.color=colors[i++%colors.length]);i=0;data.filter(n=>!map[n.parent]&&(n===data.find(x=>!map[x.parent])||kids[n.id]||n.state==="running")).forEach(n=>n.color=colors[i++%colors.length])

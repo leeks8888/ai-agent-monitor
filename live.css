@@ -76,3 +76,9 @@ button.customAgent:hover,button.customAgent:focus-visible{border-color:#5398db}
 button.customAgent[aria-pressed=true]{background:#132e4b;border-color:#54afff;box-shadow:inset 3px 0 #54afff}
 .roleHistory{margin:22px 0 10px;color:#cbe5ff}
 .roleHistory button{font-size:12px;color:#8dccff;padding:5px 10px}
+
+.periodTree>.tree>.children{display:grid;grid-template-columns:repeat(var(--columns),minmax(209px,max-content));row-gap:18px}
+.periodTree>.tree>.children:has(>.limb:only-child){grid-template-columns:1fr}
+.periodTree>.tree>.children>.limb{padding-top:18px}
+.periodTree>.tree>.children>.limb:after{height:18px}
+.periodTree>.tree>.children>.limb:before{left:0;width:100%;opacity:.72}
