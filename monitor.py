@@ -108,6 +108,8 @@ def registered_agents():
             agents.append(dict(name=str(a.get('name') or file.stem),description=str(a.get('description') or '')[:240],file=file.name,valid=True))
         except (OSError,ValueError):
             agents.append(dict(name=file.stem,description='TOML 파일을 읽을 수 없습니다.',file=file.name,valid=False))
+    for agent in agents:agent['source']='Codex'
+    agents.extend(claude_logs.registered_agents())
     return agents
 
 def scan():
@@ -215,6 +217,8 @@ class Handler(BaseHTTPRequestHandler):
             if len(day)!=10:return self.send_error(400)
             body=json.dumps({key:rows.get(day,[])[:] for key,rows in activity.items()},ensure_ascii=False).encode()
             mime='application/json'
+        elif self.path=='/agents':
+            body,mime=json.dumps(registered_agents()).encode(),'application/json'
         elif self.path=='/data':
             if not snapshot:return self.send_error(503)
             body,mime=snapshot,'application/json'

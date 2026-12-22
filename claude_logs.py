@@ -109,6 +109,47 @@ def read(f,cow,sid):
         cache[f]=(pos,st.st_ino,n)
     return n
 
+def registered_agents():
+    """Read only name and description from user agent Markdown front matter."""
+    for file in sorted((config/'agents').glob('*.md')):
+        if file.is_symlink() or not file.is_file():continue
+        try:
+            with file.open(encoding='utf-8-sig') as stream:
+                header=stream.read(65536).splitlines()
+            if not header or header[0].strip()!='---':raise ValueError()
+            fields={}
+            key=''
+            for line in header[1:]:
+                if line.rstrip()=='---':break
+                if not line.strip() or line.lstrip().startswith('#'):continue
+                if line[0].isspace():
+                    if key=='description':fields[key]+=' '+line.strip()
+                    continue
+                key,_,value=line.partition(':')
+                if key in ('name','description'):
+                    value=value.strip()
+                    fields[key]='' if value in ('|','>','|-','>-','|+','>+') else value
+            else:raise ValueError()
+            name=fields.get('name','').strip().strip(chr(34)+chr(39))
+            desc=fields.get('description','').strip().strip(chr(34)+chr(39))
+            yield dict(source='Claude',name=name or file.stem,file=file.name,
+                       description=desc[:240],valid=bool(name and desc))
+        except (OSError,ValueError):
+            yield dict(source='Claude',name=file.stem,file=file.name,
+                       description='설정 헤더를 읽을 수 없습니다.',valid=False)
+
+
+def agent_role(path):
+    meta=path.with_suffix('.meta.json')
+    if meta.is_symlink() or not meta.is_file():return None
+    try:
+        with meta.open(encoding='utf8') as f:record=json.load(f)
+        role=record.get('agentType')
+        if isinstance(role,str) and not record.get('isBuiltIn'):return role
+    except (OSError,ValueError,AttributeError):pass
+    return None
+
+
 def collect():
     nodes={};errors=0;paths=set();meta={};cowfiles={}
     for folder,cow in [('claude-code-sessions',False),('local-agent-mode-sessions',True)]:
@@ -134,9 +175,10 @@ def collect():
             x['start']=x['start'] or timestamp(m.get('createdAt')) or x['last']
             project=x['project'] or Path(m.get('cwd') or '').name
             if cow and (not project or project.startswith('local_')):project='Cowork'
-            title=('Subagent · '+sid[-6:]) if parent else str(m.get('title') or project or source)[:90]
+            role=agent_role(f) if parent else None
+            title=((role or 'Subagent')+' · '+sid[-6:]) if parent else str(m.get('title') or project or source)[:90]
             x.update(id=key,parent='cc:'+parent if parent else None,kind='작업' if parent else '메인',source=source,
-                     title=title,name=None,role=None,model=x['model'] or m.get('model') or '',project=project)
+                     title=title,name=None,role=role,model=x['model'] or m.get('model') or '',project=project)
             if x['state']=='running' and time.time()-x['last']>180:x['state']='stale'
             if key not in nodes or nodes[key]['last']<x['last']:nodes[key]=x
         except (OSError,ValueError,TypeError):errors+=1
