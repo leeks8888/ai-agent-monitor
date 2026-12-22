@@ -129,6 +129,7 @@ def collect():
             source='Cowork' if cow else 'Desktop Code' if m or n['desktop'] else 'Claude Code'
             key=('cow:' if cow else 'cc:')+sid
             x={k:v for k,v in n.items() if k not in ('usage','seen','desktop')}
+            x['_chat']=('cow' if cow else 'cc',f,parent or sid,desktop/'local-agent-mode-sessions' if cow else base)
             x['last']=x['last'] or timestamp(m.get('lastActivityAt'))
             x['start']=x['start'] or timestamp(m.get('createdAt')) or x['last']
             project=x['project'] or Path(m.get('cwd') or '').name

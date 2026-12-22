@@ -160,6 +160,7 @@ def collect():
         env,path=logs.get(sid,(item.get("env","desktop"),None))
         try:
             n=session(sid,item,env,transcript(path) if path else [])
+            n["_chat"]=("ag",path,sid,ROOT)
             nodes[n["id"]]=n
         except (OSError,ValueError,TypeError,AttributeError,OverflowError):
             errors+=1

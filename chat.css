@@ -1,0 +1,46 @@
+button.full.chatOpen{background:#103963;border-color:#2967a0;color:#cbe8ff}
+#reader{color:#e2ecfb;background:#0b1525;border:1px solid #304964;border-radius:16px;margin:auto;padding:0;width:min(900px,96vw);height:min(880px,92dvh);max-width:100vw;max-height:100dvh;box-shadow:0 26px 110px #0009;color-scheme:dark}
+#reader[open]{display:flex;flex-direction:column}
+#reader::backdrop{background:#030a15bd;backdrop-filter:blur(4px)}
+#reader.maximized{width:100vw;height:100dvh;border:0;border-radius:0}
+#reader :is(.chatHeader,.chatBar,.chatStatus,.chatFoot,.chatBy){display:flex;align-items:center;gap:8px;padding:12px 20px}
+#reader :is(.chatHeader,.chatBar,.chatFoot){background:#101e32}
+#reader :is(.chatMain,input){flex:1;min-width:0}
+#reader .chatMain strong{font-size:17px}
+#reader small{display:block;margin-top:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#aac4e3}
+#reader :is(button,select,input){background:#132944;color:#c9e1fb;border:1px solid #2d4967;padding:7px 10px;font:inherit;border-radius:7px}
+#reader input{background:#081525;cursor:text}
+#reader button:disabled,#reader select:disabled{opacity:.48;cursor:default}
+#reader button:not(:disabled):hover{background:#214367}
+#reader :is(#chatSize,#chatExit){font-size:20px;line-height:19px}
+#reader .chatBar{flex-wrap:wrap;padding-top:0}
+#reader .chatStatus,#reader .chatFoot{font-size:12px;color:#91a9c7;justify-content:space-between;border-top:1px solid #20334c}
+#reader .chatStatus{padding-block:7px;border-bottom:1px solid #20334c}
+#chatLive{color:#46dfbc}
+#chatBody{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:18px max(16px,calc((100% - 1120px)/2))}
+#reader .bubble{margin:0 auto 16px 0;width:fit-content;max-width:90%;padding:12px 16px;background:#14243b;border:1px solid #243952;border-radius:4px 15px 15px 15px}
+#reader .bubble.user{margin:0 0 16px auto;background:#12335a;border-color:#27507d;border-radius:15px 4px 15px 15px}
+#reader .bubble.agent{border-left:3px solid #b59afa}
+#reader .chatBy{padding:0 0 7px;color:#a9c9ec;font-size:12px;justify-content:space-between}
+#reader .bubble button,#reader #chatEnd{font-size:11px;padding:3px 7px;background:#09182a99}
+#reader .chatText{font-size:14px;line-height:1.65;overflow-wrap:anywhere;overflow-x:auto}
+#reader .chatText :is(p,pre,ul,ol,h1,h2,h3,blockquote){margin:6px 0}
+#reader .chatText :is(h1,h2,h3){font-size:1.13em}
+#reader .chatText blockquote{border-left:3px solid #69b1ff;padding-left:10px;color:#b2c8df}
+#reader .chatText :is(th,td){border:1px solid #3a526d;padding:4px 8px}
+#reader .chatText table{border-collapse:collapse}
+#reader .chatText code{background:#071427;color:#91e0d9;font:13px/1.6 ui-monospace,monospace;border-radius:4px}
+#reader .chatText pre{padding:12px;background:#071427;border-radius:8px;overflow:auto}
+#reader details{color:#a3bbd9;border-left:2px solid #5478aa;margin:0 0 16px 10px;padding-left:14px;line-height:1.9;overflow-wrap:anywhere}
+#reader summary{cursor:pointer}
+#reader .chatEmpty{text-align:center;padding:36px 6px;color:#a3bbd9}
+@media(max-width:620px){
+ #reader{width:100vw;height:100dvh;border-radius:0}
+ #reader :is(.chatHeader,.chatBar,.chatStatus,.chatFoot){padding-inline:10px;font-size:11px}
+ #reader .chatBar input{flex-basis:100%;order:3}
+ #reader .chatBar select{flex:1;min-width:0}
+ #reader .bubble{max-width:98%;padding:9px 12px}
+ #chatBody{padding:12px 8px}
+}
+#reader .chatText p{font-size:inherit;color:inherit}
+body:has(#reader[open]){overflow:hidden}

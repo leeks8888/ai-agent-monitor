@@ -116,6 +116,7 @@ def collect():
             errors+=1
         for key,raw in _cache.get(path,(None,{}))[1].items():
             n=raw.copy()
+            n["_chat"]=("hm",path,key[len("hm:"+profile+":"):],HOME)
             if n["state"]=="running" and time.time()-n["last"]>180:n["state"]="stale"
             result[key]=n
     return result,errors

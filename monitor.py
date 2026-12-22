@@ -1,3 +1,4 @@
+import chat
 import antigravity_logs
 import claude_logs,tomllib,hermes_logs
 from collections import Counter
@@ -10,6 +11,7 @@ HOME=Path(os.getenv('CODEX_HOME') or Path.home()/'.codex')
 BASE=Path(__file__).resolve().parent
 PORT=int(os.getenv('MONITOR_PORT','8765'))
 cache={}
+chat_refs={}
 snapshot=b''
 activity={}
 def stamp(s):
@@ -109,7 +111,7 @@ def registered_agents():
     return agents
 
 def scan():
-    global snapshot,activity
+    global snapshot,activity,chat_refs
     titles={};edges={}
     try:
         db=sqlite3.connect((HOME/'state_5.sqlite').as_uri()+'?mode=ro',uri=True,timeout=.2)
@@ -126,6 +128,7 @@ def scan():
             n=read(path)
             if not n:continue
             x=n.copy()
+            x['_chat']=('codex',path,n['id'],HOME/'sessions')
             if not x['parent'] and x['id'] in edges:x.update(parent=edges[x['id']],kind='작업')
             x['title']=x['name'] or ('자동 검토' if x['kind']=='검토' else titles.get(x['id'])) or x['role'] or x['project'] or 'Codex'
             if x['state']=='running' and time.time()-x['last']>180:x['state']='stale'
@@ -166,6 +169,7 @@ def scan():
         n['days']={day:len(rows) for day,rows in n['history'].items()}
         n['tools']=Counter(label.split(' · ',1)[1] for rows in n['history'].values() for _,label in rows if label.startswith('도구 호출 · '))
         n['calls']=sum(n['tools'].values())
+    chat_refs={key:n.pop('_chat',None) for key,n in nodes.items()}
     activity={key:n.pop('history') for key,n in nodes.items()}
     snapshot=json.dumps(dict(agents=registered_agents(),nodes=sorted(nodes.values(),key=lambda n:-n['last']),errors=errors,at=int(time.time())),ensure_ascii=False).encode()
 
@@ -177,6 +181,32 @@ def loop():
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
+    def do_POST(self):
+        host=self.headers.get('Host')
+        if (self.path!='/chat' or host not in (f'127.0.0.1:{PORT}',f'localhost:{PORT}')
+            or self.headers.get('Origin')!='http://'+host
+            or self.headers.get('Sec-Fetch-Site')!='same-origin'
+            or self.headers.get('Content-Type')!='application/json'
+            or self.headers.get('X-Local-Chat')!='1'):
+            return self.send_error(403)
+        try:
+            size=int(self.headers.get('Content-Length','0'))
+            if not 0<size<=4096:return self.send_error(400)
+            req=json.loads(self.rfile.read(size))
+            ref=chat_refs[req['id']]
+        except (ValueError,KeyError,TypeError):return self.send_error(404)
+        try:
+            result=chat.transcript(ref,req.get('revision'))
+        except (OSError,ValueError,sqlite3.Error):return self.send_error(503)
+        body=b'' if result is None else json.dumps(result,ensure_ascii=False).encode()
+        self.send_response(204 if result is None else 200)
+        self.send_header('Content-Type','application/json; charset=utf-8')
+        self.send_header('Cache-Control','private, no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Content-Length',str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         if self.headers.get('Host') not in [f'127.0.0.1:{PORT}',f'localhost:{PORT}'] or (self.path != '/' and self.headers.get('Sec-Fetch-Site')=='cross-site'):
             return self.send_error(403)
@@ -188,7 +218,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path=='/data':
             if not snapshot:return self.send_error(503)
             body,mime=snapshot,'application/json'
-        elif self.path in ('/','/lucide.min.js','/stats.js','/stats.css','/live.js','/live.css'):
+        elif self.path in ('/','/lucide.min.js','/chat.js','/chat.css','/markdown-it.min.js','/stats.js','/stats.css','/live.js','/live.css'):
             body=(BASE/('index.html' if self.path=='/' else self.path[1:])).read_bytes()
             mime='text/html' if self.path=='/' else 'text/css' if self.path.endswith('.css') else 'application/javascript'
         else:return self.send_error(404)
