@@ -239,8 +239,9 @@ function insight(){
 }
 
 </script><script src="/live.js"></script><script>
-const treePeriods=new Map([['1h',['최근 1시간',3600]],['24h',['최근 24시간',86400]],['7d',['최근 7일',604800]],['30d',['최근 30일',2592000]]])
-let treePeriod='',nextExpiry=Infinity
+const treePeriods=new Map([['5m',['최근 5분',300]],['1h',['최근 1시간',3600]],['24h',['최근 24시간',86400]],['7d',['최근 7일',604800]],['30d',['최근 30일',2592000]]])
+const defaultTreePeriod='5m'
+let treePeriod=defaultTreePeriod,nextExpiry=Infinity
 const contextParents=new Set()
 function recentTree(nodes,now){
  const seconds=treePeriods.get(treePeriod)[1]
@@ -281,7 +282,6 @@ let scoped=data.filter(matchProvider).sort(orderLive)
 if(view||filter)treePeriod=''
 contextParents.clear()
 nextExpiry=Infinity
-const allRoots=scoped.filter(n=>!map[n.parent])
 if(treePeriod)scoped=recentTree(scoped,Math.floor(Date.now()/1000))
 let trail=new Set()
 for(let n of scoped.filter(n=>isLive(n)&&(!hide||n.kind!=='검토'))){
@@ -292,16 +292,18 @@ if(priority&&!view)scoped.sort((a,b)=>Number(trail.has(b.id))-Number(trail.has(a
 let roots=scoped.filter(n=>!map[n.parent]),query=$('q').value.trim().toLowerCase()
 let match=n=>[n.id,n.title,n.source,n.project,n.role,n.branch,n.model,label(n),states[n.state][0],...n.files].join(' ').toLowerCase().includes(query)
 let found=scoped.filter(n=>match(n)&&(!hide||n.kind!=='검토')),ids=new Set(found.map(n=>root(n).id))
-let active=roots.filter(n=>ids.has(n.id)&&(filter?n.id===filter:!!treePeriod||query||n===roots.find(a=>a.source===n.source)||trail.has(n.id)||kids[n.id]?.some(k=>!hide||k.kind!=='검토')))
+let active=roots.filter(n=>ids.has(n.id)&&(!filter||n.id===filter))
 shown=view?scoped.filter(n=>match(n)&&(!filter||root(n).id===filter)&&(view===2?(customRole?matchesCustomRole(n,customRole):n.kind==='작업'):view===3?n.kind==='검토':true)):scoped.filter(n=>active.includes(root(n))&&(!hide||n.kind!=='검토'))
 if(!shown.some(n=>n.id===selected))selected=shown[0]?.id||''
 const scope=$('scope')
 const periods=view?'':[...treePeriods].map(([key,[title]])=>'<option value="period:'+key+'">'+title+'</option>').join('')
-const choices=treePeriod&&!runningOnly?allRoots:roots
-const options='<option value="">'+(view?'전체 범위':'최근 · 하위 세션')+'</option>'+periods+'<optgroup label="개별 세션">'+choices.map(n=>'<option value="'+esc(n.id)+'">'+name(n)+' · '+short(n)+'</option>').join('')+'</optgroup>'
+const options=view
+ ? '<option value="">전체 범위</option><optgroup label="개별 세션">'+roots.map(n=>'<option value="'+esc(n.id)+'">'+name(n)+' · '+short(n)+'</option>').join('')+'</optgroup>'
+ : (filter?'<option value="focused" disabled>이 트리만 보기</option>':'')+'<option value="">전체</option>'+periods
+scope.setAttribute('aria-label',view?'세션 선택':'표시 기간')
 if(scope.innerHTML!==options)scope.innerHTML=options
-scope.value=treePeriod?'period:'+treePeriod:filter
-scope.title=treePeriod?'마지막 활동 기준 · '+treePeriods.get(treePeriod)[0]:'세션 선택'
+scope.value=view?filter:filter?'focused':treePeriod?'period:'+treePeriod:''
+scope.title=view?'세션 선택':treePeriod?'마지막 활동 기준 · '+treePeriods.get(treePeriod)[0]:'표시 기간'
 let count=s=>shown.filter(n=>n.state===s).length
 $('side').innerHTML=views.map(([i,t],j)=>'<button title="'+t+'" class="'+(j===view?'on':'')+'" onclick="change('+j+')">'+icon(i)+'<span>'+t+'</span></button>').join('')+'<div class=grow></div><div class=label>현재 표시 범위</div>'+Object.entries(states).map(([s,[t,c]])=>'<div class=legend><i class=dot style="color:'+c+'"></i><span>'+t+'</span>'+count(s)+'</div>').join('')
 $('heading').textContent=views[view][1]
@@ -347,11 +349,11 @@ let date=t=>new Date(t*1000).toLocaleString('ko-KR',{month:'short',day:'numeric'
 let info='<section>'+pair('제품',esc(n.source))+(n.source==='Codex'||n.source==='Claude'?pair('실행 환경',esc(envName(n.environment))):n.source==='Antigravity'?pair('실행 환경',esc(envName(n.environment)))+pair('기록 범위',n.stepCount?num(n.stepCount)+'개 단계':'요약만 있음')+pair('토큰 기록',n.reported?num(n.reported)+'개 단계':'기록 없음'):n.source==='Hermes'?pair('실행 환경',esc(envName(n.environment)))+pair('프로필',esc(n.profile))+pair('API 호출',num(n.apiCalls))+pair('추론 토큰',num(n.reasoning))+pair('캐시 쓰기',num(n.cacheWrite))+pair('예상 비용',n.estimate==null?'기록 없음':'$'+n.estimate.toFixed(4)):'')+pair('프로젝트',esc(n.project))+pair('브랜치',esc(n.branch||'기록 없음'))+pair('최근 활동',esc(n.log[0]?.[1]||'기록 없음'))+'</section><section>'+pair('상위 세션',parent?link(parent):n.parent?'기록 없음':'최상위')+pair('하위 세션',children.length+'개')+pair('상태',badge(n))+pair('시작',date(n.start))+pair('마지막 기록',date(n.last))+pair('도구 호출',n.stepCount===0?'기록 없음':num(n.calls)+'회')+pair('세션 토큰',n.tokens?num(n.tokens):'기록 없음')+pair('캐시 읽기',n.cacheRead?num(n.cacheRead):'—')+(n.state==='bridge'?'<p>통합 Cowork의 로컬 도구 기록입니다. 클라우드 작업의 실행·완료 상태는 제공되지 않습니다.</p>':'')+(n.state==='stale'?'<p>3분 이상 새 기록이 없어 실행 여부를 확인할 수 없습니다.</p>':'')+'</section><section><div class=row><h4 class=grow>최근 활동</h4><button class="plain link" onclick="tab=3;detail();lucide.createIcons()">모두 보기</button></div>'+n.log.slice(0,4).map(([t,m])=>'<div class=log><time>'+fmt(t)+'</time>'+esc(m)+'</div>').join('')+'</section><section><button class=full onclick="focusTree()">'+icon('network')+'이 트리만 보기</button><button class="full chatOpen" onclick="openChat(selected)">'+icon('message-square')+'채팅 내용 보기</button><button class=full onclick="navigator.clipboard.writeText(map[selected].id.replace(/^(cc|cow|ag):/,&quot;&quot;)).then(()=>this.innerText=\'복사 완료\')">'+icon('copy')+'세션 ID 복사</button></section>'
 $('details').innerHTML='<section><div class=row>'+avatar(n)+'<div class=grow><h3>'+name(n)+'</h3><p>'+esc(label(n))+' · '+short(n)+'</p></div>'+badge(n)+'</div></section>'+[info,'<section>'+pair('모델',esc(n.model||'기록 없음'))+pair('역할',esc(n.role||label(n)))+pair('세션 ID',esc(n.id))+pair('상위 ID',esc(n.parent||'없음'))+'</section><section><h4>하위 세션</h4>'+children.map(k=>pair(badge(k),link(k))).join('')+'</section>','<section><h4>적용된 패치 · '+n.files.length+'</h4>'+(n.files.map(f=>'<p>'+esc(f)+'</p>').join('')||'<p>성공한 패치 이벤트가 없습니다. 셸 등 다른 경로로 변경된 파일은 표시되지 않습니다.</p>')+'</section>','<section><h4>최근 활동 · 최대 40건</h4><br>'+log+'</section>'][tab]
 }
-function change(i){history.replaceState(null,'',i===2?'#subagents':i===4?'#activity':i===5?'#stats':'/');view=i;if(i===4)refreshChart();$('board').scrollTop=0;filter='';scale=0;$('q').value='';render()}
+function change(i){if(i===0&&view!==0)treePeriod=defaultTreePeriod;history.replaceState(null,'',i===2?'#subagents':i===4?'#activity':i===5?'#stats':'/');view=i;if(i===4)refreshChart();$('board').scrollTop=0;filter='';scale=0;$('q').value='';render()}
 function focusTree(){runningOnly=false;history.replaceState(null,'','/');filter=root(map[selected]).id;view=0;hide=false;fold.clear();scale=0;$('q').value='';render()}
 function fit(){
  let s=$('stage');if(!s)return
- if(treePeriod){
+ if(!filter){
   s.classList.add('periodTree')
   const width=$('board').clientWidth-20
   const columns=Math.max(1,Math.floor(width/215))
