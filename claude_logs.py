@@ -109,36 +109,6 @@ def read(f,cow,sid):
         cache[f]=(pos,st.st_ino,n)
     return n
 
-def registered_agents():
-    """Read only name and description from user agent Markdown front matter."""
-    for file in sorted((config/'agents').glob('*.md')):
-        if file.is_symlink() or not file.is_file():continue
-        try:
-            with file.open(encoding='utf-8-sig') as stream:
-                header=stream.read(65536).splitlines()
-            if not header or header[0].strip()!='---':raise ValueError()
-            fields={}
-            key=''
-            for line in header[1:]:
-                if line.rstrip()=='---':break
-                if not line.strip() or line.lstrip().startswith('#'):continue
-                if line[0].isspace():
-                    if key=='description':fields[key]+=' '+line.strip()
-                    continue
-                key,_,value=line.partition(':')
-                if key in ('name','description'):
-                    value=value.strip()
-                    fields[key]='' if value in ('|','>','|-','>-','|+','>+') else value
-            else:raise ValueError()
-            name=fields.get('name','').strip().strip(chr(34)+chr(39))
-            desc=fields.get('description','').strip().strip(chr(34)+chr(39))
-            yield dict(source='Claude',name=name or file.stem,file=file.name,
-                       description=desc[:240],valid=bool(name and desc))
-        except (OSError,ValueError):
-            yield dict(source='Claude',name=file.stem,file=file.name,
-                       description='설정 헤더를 읽을 수 없습니다.',valid=False)
-
-
 def agent_role(path):
     meta=path.with_suffix('.meta.json')
     if meta.is_symlink() or not meta.is_file():return None

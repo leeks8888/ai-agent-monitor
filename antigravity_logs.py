@@ -3,10 +3,10 @@ from collections import Counter
 from contextlib import closing
 from datetime import datetime
 import json
+from agent_registry import folder_path
 from pathlib import Path
 import sqlite3
 import time
-from urllib.parse import unquote, urlsplit
 
 ROOT = Path.home()/".gemini"
 CLIENTS = {"antigravity":"desktop", "antigravity-ide":"ide", "antigravity-cli":"cli"}
@@ -78,10 +78,11 @@ def session(sid,meta,env,steps):
     parent = meta.get("parent_conversation_id")
     role = meta.get("agent_name") or ""
     project = ""
+    roots = []
     try:
         paths = json.loads(meta.get("workspace_uris") or "[]")
-        if paths:
-            project = Path(unquote(urlsplit(paths[0]).path)).name
+        roots=[p for uri in paths if isinstance(uri,str) and (p:=folder_path(uri))]
+        if roots:project=roots[0].name
     except (ValueError,TypeError,KeyError,IndexError):
         pass
     modified = timestamp(meta.get("last_modified_time"))
@@ -91,7 +92,7 @@ def session(sid,meta,env,steps):
     if parent:
         title = (role or "Subagent")+" · "+sid[-6:]
     n = dict(id="ag:"+sid,parent="ag:"+parent if parent else None,source="Antigravity",
-        environment=env,kind="작업" if parent else "메인",role=role,name=None,title=title,
+        _workspaces=roots,environment=env,kind="작업" if parent else "메인",role=role,name=None,title=title,
         project=project or "Antigravity",branch="",model="",start=start,last=last,end=0,
         state="unknown",log=[],history={},files=[],tokens=0,cacheRead=0,models=Counter(),
         stepCount=len(steps),reported=0)

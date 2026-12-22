@@ -73,3 +73,9 @@ http://127.0.0.1:8765/#hermes 에서 프로필과 실행 환경을 선택합니�
 Subagent 화면은 Codex의 `$CODEX_HOME/agents/*.toml`과 Claude의 `$CLAUDE_CONFIG_DIR/agents/*.md`를 자동으로 다시 읽습니다. 기본 위치는 각각 `~/.codex/agents`, `~/.claude/agents`입니다. Claude 설정은 Markdown 앞부분의 name과 description을 사용합니다. 프로젝트별 설정은 포함하지 않습니다.
 
 새로고침 버튼으로 등록 목록을 즉시 갱신할 수 있습니다. 카드를 선택하면 제품과 역할이 일치하는 실행 기록만 표시됩니다. Claude는 실행 기록 옆의 `agent-*.meta.json`에 기록된 agentType을 사용합니다. 역할 정보가 없는 기록은 특정 카드에 연결하지 않습니다.
+
+### Hermes와 Antigravity 에이전트 정의
+
+- Hermes는 `$HERMES_HOME`(기본 `~/.hermes`)과 `profiles/*`에서 profile.yaml, config.yaml 또는 state.db가 있는 프로필을 찾습니다. 프로필 카드는 해당 프로필의 **메인과 Subagent**를 함께 보여 줍니다. 선택을 해제하면 일반 Subagent 목록으로 돌아갑니다.
+- Antigravity는 `~/.gemini/config/agents`, `~/.gemini/config/plugins/*/agents`, 로컬 프로젝트 설정에 등록된 폴더의 `.agents/agents`에서 `이름.md`와 `이름/agent.md`를 읽습니다. 플러그인 패키지 중 실제 에이전트 정의가 있는 항목만 표시합니다. 등록 표시는 정의 파일을 찾았다는 의미이며 실행 권한이나 활성화 여부를 보증하지 않습니다.
+- Antigravity 실행 기록은 로컬 세션의 agent_name과 워크스페이스로 연결합니다. 프로젝트 정의를 우선하며 같은 우선순위에서 출처가 불명확하면 특정 카드에 연결하지 않습니다. 세션에서만 만든 일시적 역할은 일반 실행 이력에만 표시됩니다.

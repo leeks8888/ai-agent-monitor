@@ -1,3 +1,4 @@
+import agent_registry as registry
 import chat
 import antigravity_logs
 import claude_logs,tomllib,hermes_logs
@@ -99,7 +100,7 @@ def read(path):
     cache[path]=(pos,n,stat.st_ino)
     return n
 
-def registered_agents():
+def registered_agents(nodes=None):
     agents=[]
     for file in sorted((HOME/'agents').glob('*.toml')):
         if file.is_symlink():continue
@@ -108,8 +109,13 @@ def registered_agents():
             agents.append(dict(name=str(a.get('name') or file.stem),description=str(a.get('description') or '')[:240],file=file.name,valid=True))
         except (OSError,ValueError):
             agents.append(dict(name=file.stem,description='TOML 파일을 읽을 수 없습니다.',file=file.name,valid=False))
-    for agent in agents:agent['source']='Codex'
-    agents.extend(claude_logs.registered_agents())
+    for agent in agents:agent.update(source="Codex",file=registry.display_path(HOME/"agents"/agent["file"]))
+    for file in sorted((claude_logs.config/'agents').glob('*.md')):
+        if file.is_file() and not file.is_symlink():
+            agents.append(dict(registry.markdown_agent(file),source='Claude',file=registry.display_path(file)))
+    agents.extend(registry.hermes_profiles(hermes_logs.HOME))
+    agents.extend(registry.antigravity_agents(antigravity_logs.ROOT/'config'))
+    registry.bind_agents(agents,nodes or {})
     return agents
 
 def scan():
@@ -173,7 +179,7 @@ def scan():
         n['calls']=sum(n['tools'].values())
     chat_refs={key:n.pop('_chat',None) for key,n in nodes.items()}
     activity={key:n.pop('history') for key,n in nodes.items()}
-    snapshot=json.dumps(dict(agents=registered_agents(),nodes=sorted(nodes.values(),key=lambda n:-n['last']),errors=errors,at=int(time.time())),ensure_ascii=False).encode()
+    snapshot=json.dumps(dict(agents=registered_agents(nodes),nodes=sorted(nodes.values(),key=lambda n:-n['last']),errors=errors,at=int(time.time())),ensure_ascii=False).encode()
 
 def loop():
     while True:

@@ -82,3 +82,15 @@ button.customAgent[aria-pressed=true]{background:#132e4b;border-color:#54afff;bo
 .periodTree>.tree>.children>.limb{padding-top:18px}
 .periodTree>.tree>.children>.limb:after{height:18px}
 .periodTree>.tree>.children>.limb:before{left:0;width:100%;opacity:.72}
+.agentGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px}
+.agentGrid .customAgent{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;margin:0;min-width:0}
+.agentGrid .roleDescription{margin:2px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.agentType{border:1px solid #36506c;border-radius:6px;padding:3px 6px;font-size:11px;color:#bddcf9}
+.agentPath{margin-top:auto;color:#95a9c2;font:11px/1.45 ui-monospace,monospace}
+.customAgent.agentRunning{border-color:#2fbda0}
+.agentRunning .agentCount{color:#5ef8ca;font-weight:700}
+.agentGrid .customAgent .row{flex-wrap:nowrap;min-width:0}
+.agentGrid .customAgent .row small{white-space:nowrap}
+.agentGrid .agentType{margin-right:auto}
+.agentGrid .agentName{width:100%;line-height:1.4;margin-top:3px}
+.roleHistory h3{display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0}
