@@ -1,3 +1,4 @@
+import workspaces
 import agent_registry as registry
 import chat
 import antigravity_logs
@@ -191,11 +192,17 @@ def loop():
         except Exception as e:print(type(e).__name__,flush=True)
         time.sleep(1)
 
+manager = None
+
+def start_manager():
+    global manager
+    manager = workspaces.Manager(lambda: (snapshot,activity))
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def do_POST(self):
         host=self.headers.get('Host')
-        if (self.path!='/chat' or host not in (f'127.0.0.1:{PORT}',f'localhost:{PORT}')
+        if (self.path not in ('/chat','/workspaces') or host not in (f'127.0.0.1:{PORT}',f'localhost:{PORT}')
             or self.headers.get('Origin')!='http://'+host
             or self.headers.get('Sec-Fetch-Site')!='same-origin'
             or self.headers.get('Content-Type')!='application/json'
@@ -205,6 +212,15 @@ class Handler(BaseHTTPRequestHandler):
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=4096:return self.send_error(400)
             req=json.loads(self.rfile.read(size))
+            if self.path=='/workspaces':
+                try:
+                    manager.update(req)
+                except (ValueError,TypeError,KeyError,AttributeError,StopIteration,OSError):
+                    return self.send_error(400)
+                self.send_response(204)
+                self.end_headers()
+                return
+            if manager and manager.mode=='collector':return self.send_error(403)
             ref=chat_refs[req['id']]
         except (ValueError,KeyError,TypeError):return self.send_error(404)
         try:
@@ -225,14 +241,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith('/activity?day='):
             day=self.path.split('=',1)[1]
             if len(day)!=10:return self.send_error(400)
-            body=json.dumps({key:rows.get(day,[])[:] for key,rows in activity.items()},ensure_ascii=False).encode()
+            body=json.dumps(manager.activity(day),ensure_ascii=False).encode()
             mime='application/json'
         elif self.path=='/agents':
-            body,mime=json.dumps(registered_agents()).encode(),'application/json'
+            body,mime=json.dumps(manager.data()['agents']).encode(),'application/json'
         elif self.path=='/data':
             if not snapshot:return self.send_error(503)
-            body,mime=snapshot,'application/json'
-        elif self.path in ('/','/lucide.min.js','/chat.js','/chat.css','/markdown-it.min.js','/stats.js','/stats.css','/live.js','/live.css'):
+            body,mime=json.dumps(manager.data()).encode(),'application/json'
+        elif self.path in ('/','/lucide.min.js','/chat.js','/chat.css','/markdown-it.min.js','/stats.js','/stats.css','/live.js','/live.css','/workspaces.js','/workspaces.css'):
             body=(BASE/('index.html' if self.path=='/' else self.path[1:])).read_bytes()
             mime='text/html' if self.path=='/' else 'text/css' if self.path.endswith('.css') else 'application/javascript'
         else:return self.send_error(404)
@@ -244,5 +260,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=='__main__':
     server=ThreadingHTTPServer(('127.0.0.1',PORT),Handler)
     scan()
+    start_manager()
     threading.Thread(target=loop,daemon=True).start()
     server.serve_forever()

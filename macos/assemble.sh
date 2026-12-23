@@ -13,8 +13,8 @@ clang -fobjc-arc -arch arm64 -arch x86_64 -mmacosx-version-min=14.0 -Os -framewo
 plist="$contents/Info.plist"
 for key in CFBundleName CFBundleDisplayName; do plutil -replace "$key" -string 'AI Agent Monitor' "$plist"; done
 plutil -replace CFBundleExecutable -string Monitor "$plist"
-plutil -replace CFBundleShortVersionString -string 1.0.0 "$plist"
-plutil -replace CFBundleVersion -string 1 "$plist"
+plutil -replace CFBundleShortVersionString -string 1.1.0 "$plist"
+plutil -replace CFBundleVersion -string 2 "$plist"
 plutil -replace LSMinimumSystemVersion -string 14.0 "$plist"
 plutil -replace NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$plist"
 cp "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')/LICENSE.txt" "$contents/Resources/Python-LICENSE.txt"

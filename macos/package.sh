@@ -12,11 +12,13 @@ image=$(mktemp -d)
 ditto --norsrc --noextattr "$app" "$image/$name.app"
 ln -s /Applications "$image/Applications"
 cat >"$image/설치 안내.txt" <<'END'
-AI Agent Monitor 1.0.0 | macOS 14 이상 · Apple Silicon / Intel
+AI Agent Monitor 1.1.0 | macOS 14 이상 · Apple Silicon / Intel
 
 1. AI Agent Monitor.app을 Applications(응용 프로그램) 폴더에 드래그하세요.
 2. 디스크 이미지를 추출하고 응용 프로그램에서 앱을 여세요.
 3. 창을 닫거나 ⌘Q를 누르면 앱에 내장된 서버도 종료됩니다.
+
+원격 연결은 상단 모드 버튼에서 설정합니다. 원격 Mac에서는 Collector 또는 Dashboard + Collector를 켜고 창을 최소화하세요. 대시보드 Mac에서는 이미 키 인증이 가능한 SSH 별칭 또는 사용자@호스트를 등록하세요. 채팅과 파일 경로는 공유하지 않습니다.
 
 Python, Node.js, 별도 브라우저나 API 키 설치가 필요 없습니다.
 이 Mac의 현재 사용자에게 저장된 세션을 읽습니다. 다른 Mac의 기록은 포함되지 않습니다.

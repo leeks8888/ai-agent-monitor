@@ -1,5 +1,7 @@
 """Private loopback service for the macOS WebKit window."""
 import os
+import sys
+import workspaces
 import secrets
 from socketserver import TCPServer
 import threading
@@ -54,6 +56,9 @@ def watch_parent():
     # The app holds the only write end. Also stop after force-quit.
     while os.read(0, 1):
         pass
+    active = globals().get('feed') or getattr(monitor.manager, 'feed', None)
+    if active:
+        active.close()
     os._exit(0)
 
 
@@ -61,9 +66,17 @@ if __name__ == "__main__":
     threading.Thread(target=watch_parent, daemon=True).start()
     monitor.antigravity_definitions = lambda: [dict(a) for a in definitions]
     threading.Thread(target=refresh_definitions, daemon=True).start()
+    if '--collector' in sys.argv:
+        # Foreground helper. Closing stdin ends this temporary collection session.
+        monitor.scan()
+        workspaces.ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+        feed = workspaces.Feed(workspaces.ROOT, lambda: (monitor.snapshot,monitor.activity))
+        print("READY", flush=True)
+        monitor.loop()
     with LocalServer(("127.0.0.1", 0), AppHandler) as server:
         monitor.PORT = server.server_port
         monitor.scan()
+        monitor.start_manager()
         os.write(1, f"{monitor.PORT} {token}\n".encode("ascii"))
         threading.Thread(target=monitor.loop, daemon=True).start()
         server.serve_forever()

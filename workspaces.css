@@ -1,0 +1,29 @@
+#wsSelect{max-width:190px;color:#d6e8ff;background:#101f34}
+#wsManage{display:flex;align-items:center;gap:6px;color:#95cfff}
+#wsManage svg{width:15px}
+#wsStrip{display:flex;gap:7px;overflow:auto;flex:none;padding:9px 0 2px}
+#wsStrip[hidden],.collecting .layout,.collecting #wsSelect,.collecting #wsRemote,.collecting header .search,body:not(.collecting) #wsBeacon{display:none}
+#wsStrip button{white-space:nowrap;display:flex;align-items:center;gap:8px;padding:7px 11px}
+#wsStrip button[aria-pressed=true]{border-color:#458fda;background:#102949}
+#wsStrip i{width:7px;height:7px;background:currentColor;border-radius:50%}
+#wsStrip small,#wsDialog p,#wsDialog small,#wsBeacon p{color:#99afc9}
+#wsStrip .online i,#wsList .online small,#wsFeed{color:#39d9ad}
+#wsStrip .offline i,#wsList .offline small,#wsWarning{color:#ff956f}
+#wsStrip .connecting i{color:#ffd36c}
+#wsDialog,#wsBeacon{background:#0e1a2d;color:#e8f0ff;border:1px solid #2e4767;border-radius:16px;width:min(620px,94vw);padding:24px;line-height:1.65}
+#wsDialog{margin:auto;box-shadow:0 20px 80px #0007}
+#wsDialog::backdrop{background:#030b17ba;backdrop-filter:blur(5px)}
+#wsDialog .row{gap:9px;margin-bottom:10px;flex-wrap:wrap}
+#wsDialog p{margin:9px 0 16px}
+#wsDialog h3{font-size:17px}
+#wsDialog label{display:grid;gap:5px;min-width:0;flex:2}
+#wsDialog input{min-width:0;width:100%;padding:9px;background:#081424}
+#wsDialog .primary,#wsBeacon button{background:#196cd2;border-color:#348bff;color:white}
+#wsRemote,#wsList>div{margin-top:15px;padding-top:14px;border-top:1px solid #233754}
+#wsList>div{overflow-wrap:anywhere}
+#wsResult{display:block;min-height:22px;color:#85bfff}
+#wsBeacon{margin:12vh auto;text-align:center;padding:44px}
+#wsBeacon h2{font-size:24px;margin:12px}
+#wsBeacon svg{color:#36e1ad;width:44px;height:44px}
+@media(max-width:960px){#wsModeLabel,header .sep{display:none}header .search{max-width:155px}}
+#wsRemove{margin:auto;padding:22px;background:#122037;color:white;border:1px solid #354b66;border-radius:12px}#wsRemove p{margin-bottom:14px}
