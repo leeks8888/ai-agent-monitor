@@ -12,7 +12,7 @@ image=$(mktemp -d)
 ditto --norsrc --noextattr "$app" "$image/$name.app"
 ln -s /Applications "$image/Applications"
 cat >"$image/설치 안내.txt" <<'END'
-AI Agent Monitor 1.1.0 | macOS 14 이상 · Apple Silicon / Intel
+AI Agent Monitor 1.1.1 | macOS 14 이상 · Apple Silicon / Intel
 
 1. AI Agent Monitor.app을 Applications(응용 프로그램) 폴더에 드래그하세요.
 2. 디스크 이미지를 추출하고 응용 프로그램에서 앱을 여세요.

@@ -1,5 +1,6 @@
 """Read local agent metadata without sending instructions or credentials to the UI."""
 import json
+import stat
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 
@@ -67,16 +68,35 @@ def workspaces(config):
     return sorted(roots)
 
 
+def document_project(root):
+    # Reject unrelated URLs before any filesystem lookup (including resolve).
+    documents=Path.home()/'Documents'
+    try:
+        relative=root.relative_to(documents)
+        if '..' in relative.parts:return False
+        current=documents
+        for part in ('',*relative.parts,'.agents','agents'):
+            current=current/part
+            if not stat.S_ISDIR(current.lstat().st_mode):return False
+        return True
+    except (ValueError,OSError):
+        return False
+
+
 def antigravity_agents(config):
     locations=[(config/'agents','사용자 정의',None)]
     for folder in sorted((config/'plugins').glob('*/agents')):
         if not folder.parent.is_symlink():locations.append((folder,'플러그인 · '+folder.parent.name,None))
     for root in workspaces(config):
-        if not (root/'.agents').is_symlink():
+        if document_project(root):
             locations.append((root/'.agents/agents','프로젝트 · '+root.name,root))
     for folder,category,root in locations:
         if folder.is_symlink():continue
-        for file in sorted([*folder.glob('*.md'),*folder.glob('*/agent.md')]):
+        # Do not let a wildcard descend into a linked agent directory.
+        children=sorted(folder.glob('*'))
+        files=[f for f in children if f.suffix=='.md']
+        files.extend(f/'agent.md' for f in children if not f.is_symlink() and f.is_dir())
+        for file in sorted(files):
             if file.is_symlink() or file.parent.is_symlink() or not file.is_file():continue
             name=file.parent.name if file.parent!=folder else file.stem
             agent=markdown_agent(file,name)
